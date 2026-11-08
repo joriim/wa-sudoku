@@ -1,0 +1,118 @@
+# 和数独 · WA-SUDOKU
+
+A Japanese-minimalist Sudoku in a single self-contained HTML file. No build step, no
+dependencies to install, no backend — open `index.html` and play.
+
+**▶ Play: https://joriim.github.io/wa-sudoku/**
+
+---
+
+## Features
+
+### Twelve grid sizes, 3×3 to 14×14
+
+Sizes that factor cleanly use classic sub-boxes; prime sizes fall back to row-and-column
+(Latin square) rules.
+
+| Size | Rule | Size | Rule |
+|------|------|------|------|
+| 3×3 | rows & columns | 9×9 | 3×3 boxes |
+| 4×4 | 2×2 boxes | 10×10 | 2×5 boxes |
+| 5×5 | rows & columns | 11×11 | rows & columns |
+| 6×6 | 2×3 boxes | 12×12 | 3×4 boxes |
+| 7×7 | rows & columns | 13×13 | rows & columns |
+| 8×8 | 2×4 boxes | 14×14 | 2×7 boxes |
+
+### Three aesthetics
+
+| Theme | | Palette |
+|-------|---|---------|
+| **Ginkgo** | 銀杏 | Autumn gold on warm paper |
+| **Sakura** | 桜 | Spring petal pink |
+| **Fujisan** | 富士山 | Mist indigo |
+
+Each theme drives the full colour system plus its own ambient particle drift
+(falling leaves, petals, snow) on a background canvas.
+
+### Difficulty by missing pieces
+
+Four presets — Super Easy, Easy, Medium, Challenge — or fine-tune the exact number of
+blanks with a slider, from 1 up to roughly 93% of the board.
+
+### Optional enhancements
+
+- **色彩 · Colors** — render stones in traditional Nippon-iro pigments, either alongside
+  the numerals or instead of them (a colour-only Sudoku).
+- **かな · Kana & romaji** — show each number as `1 · いち · ichi`, `いち · ichi`, or
+  `一 · いち · ichi`. A quiet way to drill Japanese numerals.
+- **言葉 · Literary quotations** — solving a puzzle unrolls a scroll with a Japanese
+  literary passage, from one of three collections: 俳句 Haiku (Bashō, Buson, Issa, Shiki,
+  Chiyo-ni), 小説 Novels (Sōseki, Kawabata, Dazai, Akutagawa, Mishima, Murakami), or
+  武士道 Bushidō (Musashi, Hagakure, Nitobe, Takuan Sōhō, Uesugi Kenshin). Quotes can be
+  filtered by script — kanji, hiragana or katakana.
+
+### Playing
+
+- Click a number then a cell, or **drag** a number from the pad onto the board.
+- **Keyboard:** `1`–`9` place values, `0` for 10, `-` `=` `]` `\` for 11–14, arrow keys
+  move the selection (wrapping at the edges), `Backspace`/`Delete` erases, `Esc` returns
+  to the board from the setup panel.
+- A **smart hint** button explains *why* a cell can only hold one value, rather than just
+  filling it in.
+- **Check board** flags conflicts on demand; completed rows, columns and boxes animate as
+  they close.
+- Koto-pluck sound effects synthesised with the Web Audio API — no audio files — and a
+  confetti celebration on solve.
+- Preferences persist in `localStorage`, with an opt-in "skip setup next time".
+
+---
+
+## Running it
+
+Open `index.html` in any modern browser. That's the whole thing.
+
+To serve it locally:
+
+```bash
+python3 -m http.server 8000
+```
+
+Then visit `http://localhost:8000`.
+
+### A note on offline use
+
+The file is self-contained in the sense that all game logic, styling rules, puzzle
+generation and content live in one file — but it does pull two resources from the network
+at load time:
+
+- Tailwind CSS via `cdn.tailwindcss.com`
+- Noto Serif JP and Plus Jakarta Sans via Google Fonts
+
+Without network access the game still generates and accepts input correctly, but the
+layout falls back to unstyled HTML. Vendoring a compiled Tailwind stylesheet and the font
+files would make it genuinely offline-capable.
+
+---
+
+## How it works
+
+Everything is in `index.html`:
+
+- `generateSolvedBoard(size)` — backtracking fill of a complete valid grid for any
+  supported size.
+- `generatePuzzle(...)` — removes the requested number of cells from a solved board.
+- `getBoxIndex(r, c, size)` — maps a cell to its sub-box, or to a checkerboard tint when
+  the size is prime and has no boxes.
+- Two `<canvas>` layers handle ambient particles and the win celebration.
+
+Verified across all twelve sizes: generated boards contain no duplicate value in any row,
+column or box.
+
+---
+
+## Content attribution
+
+Quotations are reproduced as short excerpts with author, work and date attached. The haiku
+and Bushidō collections are public-domain classical texts. Several passages in the Novels
+collection are from works still in copyright and appear here as brief quotations under
+fair-use/fair-dealing norms; if you fork this for commercial use, review that collection.

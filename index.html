@@ -1,0 +1,3357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WA-SUDOKU • 和数独</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Default Theme: Ginkgo (銀杏) */
+            --bg-start: #FAF6EE;
+            --bg-end: #F3ECE0;
+            --surface: rgba(255, 252, 245, 0.90);
+            --surface-solid: #FFFDF8;
+            --frame-dark: #3E3227;
+            --frame-border: #D8CBB8;
+            --accent-primary: #D99B26;
+            --accent-primary-text: #FFFFFF;
+            --accent-secondary: #5B7053;
+            --text-main: #2C221A;
+            --text-muted: #786B5E;
+            --board-bg: #FCF9F2;
+            --cell-alt: #F3ECE0;
+            --cell-line: #DED4C3;
+            --highlight-related: rgba(217, 155, 38, 0.12);
+            --highlight-same: rgba(217, 155, 38, 0.30);
+        }
+
+        body[data-theme="ginkgo"] {
+            --bg-start: #FAF6EE;
+            --bg-end: #F3ECE0;
+            --surface: rgba(255, 252, 245, 0.90);
+            --surface-solid: #FFFDF8;
+            --frame-dark: #3E3227;
+            --frame-border: #D8CBB8;
+            --accent-primary: #D99B26;
+            --accent-primary-text: #FFFFFF;
+            --accent-secondary: #5B7053;
+            --text-main: #2C221A;
+            --text-muted: #786B5E;
+            --board-bg: #FCF9F2;
+            --cell-alt: #F3ECE0;
+            --cell-line: #DED4C3;
+            --highlight-related: rgba(217, 155, 38, 0.12);
+            --highlight-same: rgba(217, 155, 38, 0.30);
+        }
+
+        body[data-theme="sakura"] {
+            --bg-start: #FDF8F9;
+            --bg-end: #F6EAEE;
+            --surface: rgba(255, 251, 252, 0.90);
+            --surface-solid: #FFFCFD;
+            --frame-dark: #3A2D32;
+            --frame-border: #E5CFD6;
+            --accent-primary: #E07A90;
+            --accent-primary-text: #FFFFFF;
+            --accent-secondary: #6B8E63;
+            --text-main: #332429;
+            --text-muted: #846C74;
+            --board-bg: #FFFDFE;
+            --cell-alt: #F9EFF2;
+            --cell-line: #E8D5DC;
+            --highlight-related: rgba(224, 122, 144, 0.12);
+            --highlight-same: rgba(224, 122, 144, 0.28);
+        }
+
+        body[data-theme="fujisan"] {
+            --bg-start: #F4F7FA;
+            --bg-end: #E6EEF5;
+            --surface: rgba(250, 252, 255, 0.90);
+            --surface-solid: #FAFBFD;
+            --frame-dark: #1F2D3D;
+            --frame-border: #C9D6E3;
+            --accent-primary: #3A5F8A;
+            --accent-primary-text: #FFFFFF;
+            --accent-secondary: #C84B31;
+            --text-main: #1B2838;
+            --text-muted: #64778D;
+            --board-bg: #FBFDFF;
+            --cell-alt: #EDF3F8;
+            --cell-line: #CFDCE8;
+            --highlight-related: rgba(58, 95, 138, 0.12);
+            --highlight-same: rgba(200, 75, 49, 0.22);
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100vh;
+            height: 100dvh;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: linear-gradient(160deg, var(--bg-start) 0%, var(--bg-end) 100%);
+            color: var(--text-main);
+            transition: background 0.4s ease, color 0.3s ease;
+            overflow: hidden;
+            overscroll-behavior: none;
+        }
+
+        .font-serif-jp {
+            font-family: 'Noto Serif JP', serif;
+        }
+
+        /* Subtle Washi paper grain overlay */
+        .washi-overlay {
+            background-image: radial-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 0);
+            background-size: 16px 16px;
+        }
+
+        /* Unified Game Stack: Board + Directly Attached Number Pad */
+        .game-stack {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto;
+        }
+
+        .sudoku-grid {
+            display: grid;
+            aspect-ratio: 1 / 1;
+            border: 3.5px solid var(--frame-dark);
+            border-radius: 14px;
+            overflow: hidden;
+            background-color: var(--frame-dark);
+            box-shadow:
+                0 14px 32px -10px rgba(31, 25, 20, 0.22),
+                0 0 0 3px var(--surface-solid),
+                0 0 0 4px var(--frame-border);
+            transition: border-color 0.35s ease, box-shadow 0.35s ease;
+            touch-action: none;
+        }
+
+        .sudoku-cell {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-right: 1px solid var(--cell-line);
+            border-bottom: 1px solid var(--cell-line);
+            cursor: pointer;
+            transition: background-color 0.12s ease, box-shadow 0.12s ease;
+            overflow: hidden;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+
+        .cell-tint-0 { background-color: var(--board-bg); }
+        .cell-tint-1 { background-color: var(--cell-alt); }
+
+        /* Kumiko Sub-box Dividers */
+        .sudoku-cell.thick-right {
+            border-right: 2.5px solid var(--frame-dark) !important;
+        }
+        .sudoku-cell.thick-bottom {
+            border-bottom: 2.5px solid var(--frame-dark) !important;
+        }
+        .sudoku-cell.no-right {
+            border-right: none !important;
+        }
+        .sudoku-cell.no-bottom {
+            border-bottom: none !important;
+        }
+
+        /* Cell Overlays */
+        .cell-related::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-color: var(--highlight-related);
+            pointer-events: none;
+        }
+
+        .cell-same-value::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-color: var(--highlight-same);
+            pointer-events: none;
+        }
+
+        .cell-selected {
+            box-shadow: inset 0 0 0 3px var(--accent-primary) !important;
+            z-index: 10;
+        }
+
+        /* Warm glow when hovering over an editable cell during drag-and-drop */
+        .cell-drop-target {
+            box-shadow: inset 0 0 0 3.5px var(--accent-primary), 0 0 14px var(--highlight-same) !important;
+            background-color: var(--highlight-same) !important;
+            z-index: 18;
+        }
+
+        .cell-hint-group::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-color: rgba(217, 174, 43, 0.22);
+            pointer-events: none;
+        }
+
+        .cell-hint-target {
+            box-shadow: inset 0 0 0 3.5px var(--accent-secondary) !important;
+            z-index: 12;
+            animation: zen-pulse 1.3s infinite ease-in-out;
+        }
+
+        .cell-conflict {
+            box-shadow: inset 0 0 0 3px #C94A4A !important;
+            background-color: #FDECEC !important;
+            z-index: 15;
+            animation: gentle-shake 0.4s ease-in-out;
+        }
+
+        .cell-celebrate {
+            animation: stone-ripple 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+            z-index: 9;
+        }
+
+        .cell-pop {
+            animation: stone-pop 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes zen-pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(0.93); }
+        }
+
+        @keyframes gentle-shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-3.5px); }
+            50% { transform: translateX(3.5px); }
+            75% { transform: translateX(-2.5px); }
+        }
+
+        @keyframes stone-ripple {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.13); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes stone-pop {
+            0% { transform: scale(0.75); }
+            70% { transform: scale(1.08); }
+            100% { transform: scale(1); }
+        }
+
+        /* Ceramic Go Stone / Token Inside Cells */
+        .go-stone {
+            width: 80%;
+            height: 80%;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            line-height: 1;
+            position: relative;
+            z-index: 2;
+            box-shadow:
+                inset 0 2px 4px rgba(255, 255, 255, 0.35),
+                inset 0 -3px 5px rgba(0, 0, 0, 0.24),
+                0 2px 5px rgba(20, 15, 10, 0.18);
+            border: 1.5px solid rgba(255, 255, 255, 0.72);
+            transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1);
+            pointer-events: none;
+        }
+
+        /* Subtle indicator dot for player-placed pieces */
+        .player-mark {
+            position: absolute;
+            bottom: 3px;
+            right: 3px;
+            width: 5px;
+            height: 5px;
+            border-radius: 9999px;
+            background-color: var(--frame-dark);
+            opacity: 0.45;
+            z-index: 3;
+            pointer-events: none;
+        }
+
+        /* Tactile Buttons & Pad Tokens */
+        .wa-btn {
+            transition: all 0.15s ease;
+            box-shadow: 0 2px 0 rgba(30, 25, 20, 0.10);
+            cursor: pointer;
+        }
+        .wa-btn:active {
+            transform: translateY(1.5px);
+            box-shadow: 0 0px 0 rgba(30, 25, 20, 0.10);
+        }
+
+        /* Guaranteed Visible Number Pad Dock Directly Below the Board */
+        #game-column {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto;
+            max-width: 100%;
+        }
+
+        #dock-wrap {
+            width: 100%;
+            min-width: 280px;
+            margin-top: 10px;
+            flex-shrink: 0;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        #numpad-grid {
+            display: grid;
+            width: 100%;
+            height: 52px;
+            min-height: 52px;
+            gap: 6px;
+            flex-shrink: 0;
+            transition: height 0.18s ease;
+        }
+
+        #numpad-grid.kana-mode-pad {
+            height: 58px;
+            min-height: 58px;
+        }
+
+        #action-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            height: 36px;
+            min-height: 36px;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .pad-btn {
+            touch-action: none;
+            user-select: none;
+            cursor: grab;
+            height: 100%;
+            min-height: 52px;
+            background-color: var(--surface-solid);
+            border: 2px solid var(--frame-border);
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            box-shadow: 0 3px 0 rgba(30, 25, 20, 0.12);
+            transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+            padding: 2px 1px;
+            overflow: hidden;
+        }
+        #numpad-grid.kana-mode-pad .pad-btn {
+            min-height: 58px;
+        }
+        .pad-btn:hover {
+            border-color: var(--frame-dark);
+        }
+        .pad-btn:active {
+            cursor: grabbing;
+            transform: translateY(1.5px);
+        }
+        .pad-btn.exhausted {
+            opacity: 0.48;
+        }
+
+        .pad-count-badge {
+            position: absolute;
+            top: 2px;
+            right: 4px;
+            font-size: 9px;
+            font-weight: 700;
+            line-height: 1;
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+
+        /* Floating Drag Ghost Token */
+        #drag-ghost {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 54px;
+            height: 54px;
+            margin-left: -27px;
+            margin-top: -27px;
+            border-radius: 9999px;
+            pointer-events: none;
+            z-index: 100;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background-color: var(--surface-solid);
+            border: 2.5px solid var(--accent-primary);
+            box-shadow: 0 14px 28px rgba(20, 15, 10, 0.30);
+            will-change: transform;
+        }
+
+        /* Minimalist Japanese Slider */
+        input[type="range"].wa-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            background: var(--frame-border);
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type="range"].wa-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--frame-dark);
+            border: 2.5px solid var(--surface-solid);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22);
+            cursor: pointer;
+            transition: transform 0.12s ease, background-color 0.2s ease;
+        }
+        input[type="range"].wa-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.12);
+            background: var(--accent-primary);
+        }
+        input[type="range"].wa-slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--frame-dark);
+            border: 2.5px solid var(--surface-solid);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22);
+            cursor: pointer;
+        }
+
+        /* Traditional Red Hanko Stamp */
+        .hanko-stamp {
+            width: 64px;
+            height: 64px;
+            border: 3px solid #C83E37;
+            color: #C83E37;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Noto Serif JP', serif;
+            font-weight: 700;
+            line-height: 1.05;
+            letter-spacing: 0.05em;
+            transform: rotate(-6deg);
+            box-shadow: inset 0 0 0 1px rgba(200, 62, 55, 0.25);
+            background: rgba(200, 62, 55, 0.05);
+        }
+
+        /* Tiny Hanko Seal next to Title */
+        .hanko-mini {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 20px;
+            height: 20px;
+            border: 1.5px solid #C83E37;
+            color: #C83E37;
+            border-radius: 4px;
+            font-family: 'Noto Serif JP', serif;
+            font-size: 10px;
+            font-weight: 700;
+            line-height: 1;
+            transform: rotate(-5deg);
+            background: rgba(200, 62, 55, 0.06);
+        }
+
+        /* Shoji Modal Card Styling */
+        .shoji-modal-card {
+            background-color: var(--surface-solid);
+            border: 2px solid var(--frame-dark);
+            box-shadow:
+                0 24px 48px -12px rgba(20, 15, 10, 0.28),
+                0 0 0 5px var(--surface),
+                0 0 0 6px var(--frame-border);
+        }
+
+        /* Minimalist Toggle Switch */
+        .wa-toggle-track {
+            width: 40px;
+            height: 22px;
+            border-radius: 9999px;
+            background-color: var(--frame-border);
+            position: relative;
+            transition: background-color 0.2s ease;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .wa-toggle-track.active {
+            background-color: var(--accent-primary);
+        }
+        .wa-toggle-thumb {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background-color: #FFFFFF;
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+        }
+        .wa-toggle-track.active .wa-toggle-thumb {
+            transform: translateX(18px);
+        }
+    </style>
+</head>
+<body id="app-shell" data-theme="ginkgo" class="washi-overlay flex flex-col justify-between items-center px-2 sm:px-4 py-1.5 sm:py-2.5 h-screen h-[100dvh] overflow-hidden relative">
+
+    <!-- Ambient Drifting Nature Canvas (Ginkgo Leaves / Sakura Petals / Fuji Snow & Mist) -->
+    <canvas id="ambient-canvas" class="fixed inset-0 pointer-events-none z-0 opacity-75"></canvas>
+
+    <!-- Celebration Particle Canvas -->
+    <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+    <!-- Floating Ghost Token for Drag-and-Drop -->
+    <div id="drag-ghost" aria-hidden="true"></div>
+
+    <!-- DISTRACTION-FREE MINIMALIST HEADER: Centered Game Name + Top-Right Options -->
+    <header id="app-header" class="w-full max-w-2xl h-11 relative flex items-center justify-center z-20 shrink-0">
+        <div class="text-center flex flex-col items-center pointer-events-none">
+            <div class="flex items-center gap-2">
+                <span class="hanko-mini">和</span>
+                <h1 class="font-serif-jp text-base sm:text-xl font-bold tracking-widest" style="color: var(--text-main);">
+                    和数独 <span class="font-normal text-xs sm:text-sm tracking-wider opacity-80">· WA-SUDOKU</span>
+                </h1>
+            </div>
+        </div>
+
+        <!-- Top-Right Options Button Only -->
+        <div class="absolute right-0 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+            <button type="button" onclick="openSetupModal(true)"
+                class="wa-btn px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 border"
+                style="background-color: var(--surface-solid); border-color: var(--frame-border); color: var(--text-main);"
+                title="Options & Game Setup" aria-label="Options">
+                <span>⚙</span>
+                <span>Options</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN CENTERED GAME AREA: Board + Guaranteed Visible Number Pad Directly Underneath -->
+    <main id="play-column" class="flex-1 flex flex-col items-center justify-center w-full min-h-0 overflow-hidden z-10">
+        <div id="game-column">
+            <!-- The Sudoku Board -->
+            <div id="board-frame" class="flex items-center justify-center shrink-0">
+                <div id="sudoku-board" class="sudoku-grid" role="grid" aria-label="Sudoku Board"></div>
+            </div>
+
+            <!-- Number Pad & Action Dock Directly Below the Board -->
+            <div id="dock-wrap">
+                <!-- Row 1: Numbers / Stones 1..N -->
+                <div id="numpad-grid" role="toolbar" aria-label="Number Pad"></div>
+
+                <!-- Row 2: Compact Utility Bar (Erase, Hint, New + Live Status Hint) -->
+                <div id="action-bar">
+                    <div id="tool-pad-row" class="flex items-center gap-1.5 shrink-0"></div>
+                    <p id="helper-message" class="text-[11px] sm:text-xs font-medium text-right truncate flex-1 pl-1" style="color: var(--text-muted);">
+                        Click or drag a number onto the board.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- START / SETUP & OPTIONS MODAL (Opens immediately on load unless skipped) -->
+    <div id="setup-modal" class="fixed inset-0 bg-black/45 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4 z-40 overflow-hidden">
+        <div class="shoji-modal-card rounded-3xl max-w-lg w-full max-h-[92dvh] flex flex-col overflow-hidden relative transition-all">
+
+            <!-- Pinned Modal Header -->
+            <div class="flex items-center justify-between px-4 sm:px-6 pt-4 pb-2.5 border-b shrink-0" style="border-color: var(--frame-border); background-color: var(--surface-solid);">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="hanko-mini shrink-0">和</span>
+                    <div class="truncate">
+                        <h2 class="font-serif-jp text-base sm:text-xl font-bold leading-tight truncate" style="color: var(--text-main);">
+                            和数独 · WA-SUDOKU
+                        </h2>
+                        <p class="text-[10px] sm:text-xs truncate" style="color: var(--text-muted);">
+                            Choose your aesthetic, board size, and difficulty
+                        </p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0 ml-2">
+                    <button type="button" onclick="confirmSetupAndStartGame()"
+                        class="wa-btn px-3 py-1.5 rounded-xl font-serif-jp font-bold text-xs text-white flex items-center gap-1 shadow-sm"
+                        style="background-color: var(--accent-primary); color: var(--accent-primary-text);"
+                        title="Start playing immediately">
+                        <span>▶</span>
+                        <span id="header-start-btn-label">Start Game</span>
+                    </button>
+                    <button type="button" id="close-setup-btn" onclick="closeSetupModal()"
+                        class="w-8 h-8 rounded-xl border flex items-center justify-center text-sm font-bold hover:opacity-75 transition-opacity hidden"
+                        style="background-color: var(--surface); border-color: var(--frame-border); color: var(--text-muted);"
+                        title="Resume current game">
+                        ✕
+                    </button>
+                </div>
+            </div>
+
+            <!-- Scrollable Modal Body -->
+            <div id="modal-scroll-body" class="flex-1 overflow-y-auto px-4 sm:px-6 py-3.5 space-y-4">
+
+                <!-- 1. Aesthetic Style Choice (Ginkgo, Sakura, Fujisan) -->
+                <div>
+                    <label class="block text-[11px] font-bold uppercase tracking-wider mb-2" style="color: var(--text-muted);">
+                        1. Japanese Aesthetic Style
+                    </label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <!-- Ginkgo Card -->
+                        <button type="button" onclick="setJapaneseTheme('ginkgo')" id="theme-card-ginkgo"
+                            class="wa-btn rounded-2xl p-2.5 border-2 flex flex-col items-center gap-1 text-center transition-all">
+                            <div class="w-8 h-8 rounded-full flex items-center justify-center" style="background: rgba(217, 155, 38, 0.18); color: #D99B26;">
+                                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M12 3C7.5 3 4 6.5 4 11c0 3.2 1.9 6 4.7 7.2L11 13l-1.5 7.5h5L13 13l2.3 5.2C18.1 17 20 14.2 20 11c0-4.5-3.5-8-8-8z"/>
+                                </svg>
+                            </div>
+                            <span class="font-serif-jp font-bold text-xs sm:text-sm">Ginkgo</span>
+                            <span class="text-[10px] opacity-75">銀杏 · Autumn Gold</span>
+                        </button>
+
+                        <!-- Sakura Card -->
+                        <button type="button" onclick="setJapaneseTheme('sakura')" id="theme-card-sakura"
+                            class="wa-btn rounded-2xl p-2.5 border-2 flex flex-col items-center gap-1 text-center transition-all">
+                            <div class="w-8 h-8 rounded-full flex items-center justify-center" style="background: rgba(224, 122, 144, 0.20); color: #E07A90;">
+                                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M12 2c1.4 2.4 2.2 4.8 1.6 6.8 1.9-1.2 4.4-1.2 6.9-.2-1.5 2.2-3.4 3.6-5.4 3.8 1.7 1.3 2.5 3.7 2.2 6.4-2.5-.8-4.3-2.2-5.3-4-1 1.8-2.8 3.2-5.3 4-.3-2.7.5-5.1 2.2-6.4-2-.2-3.9-1.6-5.4-3.8 2.5-1 5-.9 6.9.2C9.8 6.8 10.6 4.4 12 2z"/>
+                                </svg>
+                            </div>
+                            <span class="font-serif-jp font-bold text-xs sm:text-sm">Sakura</span>
+                            <span class="text-[10px] opacity-75">桜 · Spring Petal</span>
+                        </button>
+
+                        <!-- Fujisan Card -->
+                        <button type="button" onclick="setJapaneseTheme('fujisan')" id="theme-card-fujisan"
+                            class="wa-btn rounded-2xl p-2.5 border-2 flex flex-col items-center gap-1 text-center transition-all">
+                            <div class="w-8 h-8 rounded-full flex items-center justify-center" style="background: rgba(58, 95, 138, 0.20); color: #3A5F8A;">
+                                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                                    <circle cx="16.5" cy="7" r="3" fill="#C84B31"/>
+                                    <path d="M2 19L9.2 8.5c.7-1 2.1-1 2.8 0L19 19H2z"/>
+                                    <path d="M8.1 10.2l1.3 1.7 1.2-1.2 1.2 1.2 1.3-1.7-1.9-2.5c-.4-.5-1.1-.5-1.5 0l-1.6 2.5z" fill="#FFF"/>
+                                </svg>
+                            </div>
+                            <span class="font-serif-jp font-bold text-xs sm:text-sm">Fujisan</span>
+                            <span class="text-[10px] opacity-75">富士山 · Mist Indigo</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. Grid Size Choice -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--text-muted);">
+                            2. Grid Size
+                        </label>
+                        <span id="setup-rule-subtitle" class="text-[11px] font-medium" style="color: var(--text-muted);">
+                            14×14 Grid • 2×7 Boxes
+                        </span>
+                    </div>
+                    <div class="grid grid-cols-6 sm:grid-cols-12 gap-1">
+                        <button type="button" onclick="selectGridSizeInSetup(3)" id="size-btn-3" class="wa-btn py-1.5 rounded-xl text-xs font-bold border transition-all">3×3</button>
+                        <button type="button" onclick="selectGridSizeInSetup(4)" id="size-btn-4" class="wa-btn py-1.5 rounded-xl text-xs font-bold border transition-all">4×4</button>
+                        <button type="button" onclick="selectGridSizeInSetup(5)" id="size-btn-5" class="wa-btn py-1.5 rounded-xl text-xs font-bold border transition-all">5×5</button>
+                        <button type="button" onclick="selectGridSizeInSetup(6)" id="size-btn-6" class="wa-btn py-1.5 rounded-xl text-xs font-bold border transition-all">6×6</button>
+                        <button type="button" onclick="selectGridSizeInSetup(7)" id="size-btn-7" class="wa-btn py-1.5 rounded-xl text-xs font-bold border transition-all">7×7</button>
+                        <button type="button" onclick="selectGridSizeInSetup(8)" id="size-btn-8" class="wa-btn py-1.5 rounded-xl text-xs font-bold border transition-all">8×8</button>
+                        <button type="button" onclick="selectGridSizeInSetup(9)" id="size-btn-9" class="wa-btn py-1.5 rounded-xl text-xs font-bold border transition-all">9×9</button>
+                        <button type="button" onclick="selectGridSizeInSetup(10)" id="size-btn-10" class="wa-btn py-1.5 rounded-xl text-xs font-bold border transition-all">10×10</button>
+                        <button type="button" onclick="selectGridSizeInSetup(11)" id="size-btn-11" class="wa-btn py-1.5 rounded-xl text-xs font-bold border transition-all">11×11</button>
+                        <button type="button" onclick="selectGridSizeInSetup(12)" id="size-btn-12" class="wa-btn py-1.5 rounded-xl text-xs font-bold border transition-all">12×12</button>
+                        <button type="button" onclick="selectGridSizeInSetup(13)" id="size-btn-13" class="wa-btn py-1.5 rounded-xl text-xs font-bold border transition-all">13×13</button>
+                        <button type="button" onclick="selectGridSizeInSetup(14)" id="size-btn-14" class="wa-btn py-1.5 rounded-xl text-xs font-bold border transition-all">14×14</button>
+                    </div>
+                </div>
+
+                <!-- 3. Difficulty & Missing Stones Slider -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="missing-slider" class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--text-muted);">
+                            3. Difficulty &amp; Missing Pieces
+                        </label>
+                        <span class="text-xs font-bold px-2 py-0.5 rounded-lg border"
+                              style="background-color: var(--surface); border-color: var(--frame-border); color: var(--text-main);">
+                            <span id="missing-count-label">14</span> / <span id="total-cells-label">196</span> Missing
+                        </span>
+                    </div>
+
+                    <!-- 4 Difficulty Preset Pills -->
+                    <div class="grid grid-cols-4 gap-1.5 mb-2.5">
+                        <button type="button" onclick="applyMissingPresetInSetup('starter')" id="preset-btn-starter"
+                            class="wa-btn py-1.5 px-1 rounded-xl border text-[11px] font-semibold transition-all">
+                            Super Easy
+                        </button>
+                        <button type="button" onclick="applyMissingPresetInSetup('easy')" id="preset-btn-easy"
+                            class="wa-btn py-1.5 px-1 rounded-xl border text-[11px] font-semibold transition-all">
+                            Easy
+                        </button>
+                        <button type="button" onclick="applyMissingPresetInSetup('medium')" id="preset-btn-medium"
+                            class="wa-btn py-1.5 px-1 rounded-xl border text-[11px] font-semibold transition-all">
+                            Medium
+                        </button>
+                        <button type="button" onclick="applyMissingPresetInSetup('hard')" id="preset-btn-hard"
+                            class="wa-btn py-1.5 px-1 rounded-xl border text-[11px] font-semibold transition-all">
+                            Challenge
+                        </button>
+                    </div>
+
+                    <!-- Fine-tune Slider -->
+                    <div class="flex items-center gap-2.5 px-1">
+                        <button type="button" onclick="adjustMissingInSetup(-1)" title="Fewer missing pieces"
+                            class="w-7 h-7 rounded-lg border font-bold text-sm flex items-center justify-center shrink-0 hover:opacity-80"
+                            style="background-color: var(--surface); border-color: var(--frame-border);">
+                            −
+                        </button>
+                        <input
+                            id="missing-slider"
+                            type="range"
+                            min="1"
+                            max="182"
+                            value="14"
+                            class="wa-slider flex-1"
+                            oninput="onMissingSliderSetupInput(this.value)"
+                        >
+                        <button type="button" onclick="adjustMissingInSetup(1)" title="More missing pieces"
+                            class="w-7 h-7 rounded-lg border font-bold text-sm flex items-center justify-center shrink-0 hover:opacity-80"
+                            style="background-color: var(--surface); border-color: var(--frame-border);">
+                            +
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 4. Optional Enhancements · 追加設定 (Separately Enable Colors, Kana & Quotations) -->
+                <div class="pt-3 border-t" style="border-color: var(--frame-border);">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--text-muted);">
+                            Optional Enhancements · 追加設定
+                        </span>
+                        <button type="button" onclick="toggleSound()" id="sound-toggle"
+                            class="wa-btn px-2.5 py-1 rounded-lg border text-[11px] font-semibold flex items-center gap-1"
+                            style="background-color: var(--surface); border-color: var(--frame-border); color: var(--text-main);">
+                            <span id="sound-icon">🔊</span>
+                            <span id="sound-label">Sound On</span>
+                        </button>
+                    </div>
+
+                    <!-- Enhancement 1: Enable Stone Colors (色彩) -->
+                    <div class="rounded-2xl p-2.5 mb-2 border transition-all"
+                         style="background-color: var(--surface); border-color: var(--frame-border);">
+                        <div class="flex items-center justify-between cursor-pointer" onclick="toggleColorsEnabled()">
+                            <div>
+                                <div class="text-xs sm:text-sm font-semibold flex items-center gap-1.5" style="color: var(--text-main);">
+                                    <span>色彩 · Enable Colors</span>
+                                </div>
+                                <p class="text-[10px] sm:text-[11px]" style="color: var(--text-muted);">
+                                    Default is pure numbers (123). Enable traditional Nippon-iro pigments.
+                                </p>
+                            </div>
+                            <div id="toggle-colors-track" class="wa-toggle-track" role="switch" aria-checked="false">
+                                <div class="wa-toggle-thumb"></div>
+                            </div>
+                        </div>
+
+                        <!-- Sub-options when Colors are Enabled -->
+                        <div id="colors-subpanel" class="hidden mt-2.5 pt-2 border-t grid grid-cols-2 gap-1.5" style="border-color: var(--cell-line);">
+                            <button type="button" onclick="setColorStyleMode('both')" id="color-mode-both"
+                                class="wa-btn py-1.5 px-2 rounded-xl border text-xs font-semibold transition-all">
+                                🎨 + 123 Numbers &amp; Colors
+                            </button>
+                            <button type="button" onclick="setColorStyleMode('colors')" id="color-mode-colors"
+                                class="wa-btn py-1.5 px-2 rounded-xl border text-xs font-semibold transition-all">
+                                🎨 Colors Only
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Enhancement 2: Enable Number Text & Hiragana (かな) -->
+                    <div class="rounded-2xl p-2.5 mb-2 border transition-all"
+                         style="background-color: var(--surface); border-color: var(--frame-border);">
+                        <div class="flex items-center justify-between cursor-pointer" onclick="toggleHiraganaNumbersEnabled()">
+                            <div>
+                                <div class="text-xs sm:text-sm font-semibold flex items-center gap-1.5" style="color: var(--text-main);">
+                                    <span>かな · Enable Number Text &amp; Hiragana</span>
+                                </div>
+                                <p class="text-[10px] sm:text-[11px]" style="color: var(--text-muted);">
+                                    Show Hiragana (いち..じゅう) &amp; Romaji text (ichi..jū) on each number.
+                                </p>
+                            </div>
+                            <div id="toggle-kana-track" class="wa-toggle-track" role="switch" aria-checked="false">
+                                <div class="wa-toggle-thumb"></div>
+                            </div>
+                        </div>
+
+                        <!-- Sub-options when Number Text & Hiragana is Enabled -->
+                        <div id="kana-subpanel" class="hidden mt-2.5 pt-2 border-t grid grid-cols-3 gap-1.5" style="border-color: var(--cell-line);">
+                            <button type="button" onclick="setHiraganaNumberMode('num_hira_romaji')" id="kana-mode-num_hira_romaji"
+                                class="wa-btn py-1.5 px-1.5 rounded-xl border text-[11px] font-semibold transition-all flex flex-col items-center leading-tight">
+                                <span class="font-bold">1 · いち · ichi</span>
+                                <span class="text-[9px] opacity-75">Num + Kana + Text</span>
+                            </button>
+                            <button type="button" onclick="setHiraganaNumberMode('hira_romaji')" id="kana-mode-hira_romaji"
+                                class="wa-btn py-1.5 px-1.5 rounded-xl border text-[11px] font-semibold transition-all flex flex-col items-center leading-tight">
+                                <span class="font-bold">いち · ichi</span>
+                                <span class="text-[9px] opacity-75">Hiragana + Text</span>
+                            </button>
+                            <button type="button" onclick="setHiraganaNumberMode('kanji_hira_romaji')" id="kana-mode-kanji_hira_romaji"
+                                class="wa-btn py-1.5 px-1.5 rounded-xl border text-[11px] font-semibold transition-all flex flex-col items-center leading-tight">
+                                <span class="font-bold">一 · いち · ichi</span>
+                                <span class="text-[9px] opacity-75">Kanji + Hiragana</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Enhancement 3: Enable Literary Quotations (言葉) -->
+                    <div class="rounded-2xl p-2.5 border transition-all"
+                         style="background-color: var(--surface); border-color: var(--frame-border);">
+                        <div class="flex items-center justify-between cursor-pointer" onclick="toggleQuotesEnabled()">
+                            <div>
+                                <div class="text-xs sm:text-sm font-semibold flex items-center gap-1.5" style="color: var(--text-main);">
+                                    <span>言葉 · Enable Literary Quotations</span>
+                                </div>
+                                <p class="text-[10px] sm:text-[11px]" style="color: var(--text-muted);">
+                                    Reveal a Japanese literary scroll when a puzzle is solved.
+                                </p>
+                            </div>
+                            <div id="toggle-quotes-track" class="wa-toggle-track" role="switch" aria-checked="false">
+                                <div class="wa-toggle-thumb"></div>
+                            </div>
+                        </div>
+
+                        <!-- Sub-options when Quotations are Enabled -->
+                        <div id="quotes-subpanel" class="hidden mt-2.5 pt-2 border-t grid grid-cols-3 gap-1.5" style="border-color: var(--cell-line);">
+                            <button type="button" onclick="setQuoteCollection('haiku')" id="quote-card-haiku"
+                                class="wa-btn rounded-xl p-1.5 border flex flex-col items-center gap-0.5 text-center transition-all">
+                                <span class="font-serif-jp font-bold text-xs">俳句 · Haiku</span>
+                                <span class="text-[9px] opacity-75 leading-tight">Nature</span>
+                            </button>
+                            <button type="button" onclick="setQuoteCollection('novels')" id="quote-card-novels"
+                                class="wa-btn rounded-xl p-1.5 border flex flex-col items-center gap-0.5 text-center transition-all">
+                                <span class="font-serif-jp font-bold text-xs">小説 · Novels</span>
+                                <span class="text-[9px] opacity-75 leading-tight">Modern Prose</span>
+                            </button>
+                            <button type="button" onclick="setQuoteCollection('bushido')" id="quote-card-bushido"
+                                class="wa-btn rounded-xl p-1.5 border flex flex-col items-center gap-0.5 text-center transition-all">
+                                <span class="font-serif-jp font-bold text-xs">武士道 · Bushidō</span>
+                                <span class="text-[9px] opacity-75 leading-tight">Mindfulness</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Remember My Choice Checkbox + Reset to Defaults -->
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 pt-1">
+                    <label for="skip-setup-checkbox"
+                        class="flex-1 flex items-center gap-2.5 p-2.5 rounded-xl border cursor-pointer select-none"
+                        style="background-color: var(--surface); border-color: var(--frame-border);">
+                        <input id="skip-setup-checkbox" type="checkbox"
+                             onchange="onSkipSetupToggle(this.checked)"
+                            class="w-4 h-4 rounded accent-amber-700 cursor-pointer">
+                        <span class="text-xs sm:text-sm font-medium" style="color: var(--text-main);">
+                            Remember my choice and skip selection next time
+                        </span>
+                    </label>
+                    <button type="button" onclick="resetToDefaults()"
+                        class="wa-btn py-2 px-3 rounded-xl border text-xs font-semibold shrink-0 hover:opacity-85 transition-opacity"
+                        style="background-color: var(--surface); border-color: var(--frame-border); color: var(--text-muted);"
+                        title="Reset all preferences to clean defaults">
+                        ↺ Reset to Defaults · 初期化
+                    </button>
+                </div>
+            </div>
+
+            <!-- Pinned Modal Footer (Always Visible on Screen Without Scrolling) -->
+            <div id="modal-footer" class="px-4 sm:px-6 py-3 border-t shrink-0" style="border-color: var(--frame-border); background-color: var(--surface-solid);">
+                <!-- Pending Size/Difficulty Change Banner (Shown mid-game when size or missing count is modified) -->
+                <div id="pending-puzzle-notice" class="hidden mb-2.5 px-3 py-1.5 rounded-xl border text-[11px] font-medium items-center justify-between gap-2"
+                     style="background-color: var(--highlight-related); border-color: var(--accent-primary); color: var(--text-main);">
+                    <span>Grid size or missing stones count changed — start a new game to apply to the board.</span>
+                </div>
+
+                <!-- Primary Start / Apply Button + Secondary In-Game Tools -->
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <button type="button" id="resume-game-modal-btn" onclick="applyVisualOptionsAndResume()"
+                        class="wa-btn flex-1 py-2.5 px-3.5 rounded-xl font-serif-jp font-bold text-xs sm:text-sm border hidden"
+                        style="background-color: var(--surface); border-color: var(--frame-dark); color: var(--text-main);">
+                        ✓ Resume Game · 対局に戻る
+                    </button>
+                    <button type="button" id="check-board-modal-btn" onclick="applyVisualOptionsAndResume(); checkBoardNow();"
+                        class="wa-btn py-2.5 px-3 rounded-xl font-semibold text-xs sm:text-sm border hidden"
+                        style="background-color: var(--surface); border-color: var(--frame-border); color: var(--text-main);">
+                        ✓ Check Board
+                    </button>
+                    <button type="button" id="primary-start-game-btn" onclick="confirmSetupAndStartGame()"
+                        class="wa-btn flex-1 py-3 px-5 rounded-xl font-serif-jp font-bold text-sm sm:text-base text-white tracking-wide flex items-center justify-center gap-2 shadow-md"
+                        style="background-color: var(--frame-dark);">
+                        <span id="start-btn-label">▶ Start Game · 対局開始</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- VICTORY MODAL WITH HANKO STAMP & OPTIONAL LITERARY REFLECTION CARD -->
+    <div id="win-modal" class="fixed inset-0 bg-black/45 backdrop-blur-sm hidden items-center justify-center p-2.5 sm:p-4 z-40 overflow-y-auto">
+        <div class="shoji-modal-card rounded-3xl p-4 sm:p-5 max-w-lg w-full text-center my-auto max-h-[92dvh] overflow-y-auto">
+            <!-- Header Row with Hanko Stamp -->
+            <div class="flex items-center justify-center gap-3 mb-2">
+                <div class="hanko-stamp shrink-0" style="width: 50px; height: 50px;">
+                    <span class="text-sm">満了</span>
+                    <span class="text-[8px] tracking-widest">CLEAR</span>
+                </div>
+                <div class="text-left">
+                    <h2 class="font-serif-jp text-lg sm:text-2xl font-bold leading-tight" style="color: var(--text-main);">
+                        満了 · Harmony Achieved
+                    </h2>
+                    <p id="win-summary-text" class="text-xs sm:text-sm" style="color: var(--text-muted);">
+                        You completed the 6×6 puzzle in harmony.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Japanese Literary Reflection Scroll Card (Shown only when quotesEnabled === true) -->
+            <div id="win-quote-container" class="rounded-2xl p-3 sm:p-4 my-3 text-left border relative transition-all hidden"
+                 style="background-color: var(--board-bg); border-color: var(--frame-border); box-shadow: inset 0 2px 8px rgba(0,0,0,0.03);">
+
+                <!-- Top Row: Collection Badge + Cycle Quote Button -->
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <span id="win-quote-badge"
+                          class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase"
+                          style="background-color: var(--accent-primary); color: var(--accent-primary-text);">
+                        俳句 · HAIKU
+                    </span>
+                    <button type="button" onclick="cycleVictoryQuote()"
+                        class="wa-btn px-2.5 py-1 rounded-lg border text-[11px] font-semibold flex items-center gap-1"
+                        style="background-color: var(--surface-solid); border-color: var(--frame-border); color: var(--text-main);"
+                        title="Read another quote from this collection">
+                        <span>↻</span>
+                        <span>Another Quote · 別の言葉</span>
+                    </button>
+                </div>
+
+                <!-- Interactive Script View Switcher (All 3 Scripts / Kanji / Hiragana / Katakana) -->
+                <div class="grid grid-cols-4 gap-1 mb-2.5 p-1 rounded-xl border" style="background-color: var(--surface); border-color: var(--cell-line);">
+                    <button type="button" onclick="setQuoteScriptFilter('all')" id="script-tab-all"
+                        class="py-1 px-1 rounded-lg text-[10px] sm:text-[11px] font-bold transition-all">
+                        すべて · All 3
+                    </button>
+                    <button type="button" onclick="setQuoteScriptFilter('kanji')" id="script-tab-kanji"
+                        class="py-1 px-1 rounded-lg text-[10px] sm:text-[11px] font-bold transition-all">
+                        漢字 · Kanji
+                    </button>
+                    <button type="button" onclick="setQuoteScriptFilter('hiragana')" id="script-tab-hiragana"
+                        class="py-1 px-1 rounded-lg text-[10px] sm:text-[11px] font-bold transition-all">
+                        ひらがな
+                    </button>
+                    <button type="button" onclick="setQuoteScriptFilter('katakana')" id="script-tab-katakana"
+                        class="py-1 px-1 rounded-lg text-[10px] sm:text-[11px] font-bold transition-all">
+                        カタカナ
+                    </button>
+                </div>
+
+                <!-- Stacked Japanese Script Rows: Kanji, Hiragana, Katakana & Romaji -->
+                <div class="space-y-1.5 mb-2.5">
+                    <!-- 1. Kanji Row (漢字) -->
+                    <div id="quote-row-kanji" class="p-2 rounded-xl border" style="background-color: var(--surface-solid); border-color: var(--cell-line);">
+                        <div class="flex items-center justify-between mb-0.5">
+                            <span class="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.2 rounded" style="background-color: var(--cell-alt); color: var(--text-muted);">漢字 · Kanji</span>
+                        </div>
+                        <p id="win-quote-jp" class="font-serif-jp text-sm sm:text-base font-bold leading-snug" style="color: var(--text-main);">
+                            「古池や 蛙飛びこむ 水の音」
+                        </p>
+                    </div>
+
+                    <!-- 2. Hiragana Row (ひらがな) -->
+                    <div id="quote-row-hiragana" class="p-2 rounded-xl border" style="background-color: var(--surface-solid); border-color: var(--cell-line);">
+                        <div class="flex items-center justify-between mb-0.5">
+                            <span class="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.2 rounded" style="background-color: var(--cell-alt); color: var(--text-muted);">ひらがな · Hiragana</span>
+                        </div>
+                        <p id="win-quote-hiragana" class="font-serif-jp text-xs sm:text-sm font-semibold leading-snug" style="color: var(--text-main);">
+                            「ふるいけや かわずとびこむ みずのおと」
+                        </p>
+                    </div>
+
+                    <!-- 3. Katakana Row (カタカナ) -->
+                    <div id="quote-row-katakana" class="p-2 rounded-xl border" style="background-color: var(--surface-solid); border-color: var(--cell-line);">
+                        <div class="flex items-center justify-between mb-0.5">
+                            <span class="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.2 rounded" style="background-color: var(--cell-alt); color: var(--text-muted);">カタカナ · Katakana</span>
+                        </div>
+                        <p id="win-quote-katakana" class="font-serif-jp text-xs sm:text-sm font-semibold leading-snug" style="color: var(--text-main);">
+                            「フルイケヤ カワズトビコム ミズノオト」
+                        </p>
+                    </div>
+
+                    <!-- 4. Romaji Row (ローマ字) -->
+                    <div class="px-2 pt-0.5">
+                        <span class="text-[9px] font-bold uppercase tracking-wider mr-1.5" style="color: var(--text-muted);">[Romaji]</span>
+                        <span id="win-quote-romaji" class="text-[11px] sm:text-xs italic" style="color: var(--text-muted);">
+                            Furuike ya / kawazu tobikomu / mizu no oto
+                        </span>
+                    </div>
+                </div>
+
+                <!-- English Translation Box -->
+                <div class="p-2.5 rounded-xl border mb-2" style="background-color: var(--surface-solid); border-color: var(--frame-border);">
+                    <span class="block text-[9px] font-bold uppercase tracking-wider mb-0.5" style="color: var(--accent-primary);">English Translation · 英訳</span>
+                    <p id="win-quote-en" class="text-xs sm:text-sm font-semibold leading-snug" style="color: var(--text-main);">
+                        “An old silent pond... A frog jumps into the pond— Splash! Silence again.”
+                    </p>
+                </div>
+
+                <!-- Author & Work Citation + Aesthetic Note -->
+                <div class="pt-1.5 border-t text-[11px] leading-relaxed" style="border-color: var(--cell-line);">
+                    <p id="win-quote-author" class="font-serif-jp font-bold mb-0.5" style="color: var(--accent-secondary);">
+                        — Matsuo Bashō (松尾芭蕉, 1686)
+                    </p>
+                    <p id="win-quote-note" style="color: var(--text-muted);">
+                        A single sound makes the vast surrounding stillness audible.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-col gap-2 mt-3">
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeWinModalAndPlayAgain(false)"
+                        class="wa-btn flex-1 py-2.5 px-3 rounded-xl font-semibold text-xs sm:text-sm text-white"
+                        style="background-color: var(--frame-dark);">
+                        Next Puzzle · 次の局
+                    </button>
+                    <button type="button" onclick="closeWinModalAndPlayAgain(true)"
+                        class="wa-btn py-2.5 px-3 rounded-xl font-semibold text-xs sm:text-sm border"
+                        style="background-color: var(--surface); border-color: var(--frame-border); color: var(--text-main);">
+                        +2 Missing
+                    </button>
+                </div>
+                <button type="button" onclick="openOptionsFromWinModal()"
+                    class="wa-btn w-full py-2 px-3 rounded-xl font-medium text-xs border"
+                    style="background-color: transparent; border-color: var(--frame-border); color: var(--text-muted);">
+                    ⚙ Options · 設定 (Enable Colors or Quotations)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================================
+           1. THEME METADATA, GRID CONFIGURATIONS, PALETTE & LITERARY QUOTES
+           ========================================================================= */
+        const THEME_META = {
+            ginkgo: {
+                name: 'Ginkgo',
+                jp: '銀杏',
+                subtitle: 'Autumn Gold',
+                particleColors: ['#D99B26', '#E5B242', '#C5841A', '#8C9E5E']
+            },
+            sakura: {
+                name: 'Sakura',
+                jp: '桜',
+                subtitle: 'Spring Petal',
+                particleColors: ['#F2B5C4', '#E07A90', '#FAD4DF', '#D993A6']
+            },
+            fujisan: {
+                name: 'Fujisan',
+                jp: '富士山',
+                subtitle: 'Mist Indigo',
+                particleColors: ['#FFFFFF', '#CFDCE8', '#8FAEC9', '#C84B31']
+            }
+        };
+
+        const GRID_CONFIGS = {
+            3:  { size: 3,  boxRows: 1, boxCols: 3,  hasBoxes: false, label: '3×3 Grid • Row & Column Rules' },
+            4:  { size: 4,  boxRows: 2, boxCols: 2,  hasBoxes: true,  label: '4×4 Grid • 2×2 Boxes' },
+            5:  { size: 5,  boxRows: 1, boxCols: 5,  hasBoxes: false, label: '5×5 Grid • Row & Column Rules' },
+            6:  { size: 6,  boxRows: 2, boxCols: 3,  hasBoxes: true,  label: '6×6 Grid • 2×3 Boxes' },
+            7:  { size: 7,  boxRows: 1, boxCols: 7,  hasBoxes: false, label: '7×7 Grid • Row & Column Rules' },
+            8:  { size: 8,  boxRows: 2, boxCols: 4,  hasBoxes: true,  label: '8×8 Grid • 2×4 Boxes' },
+            9:  { size: 9,  boxRows: 3, boxCols: 3,  hasBoxes: true,  label: '9×9 Grid • 3×3 Boxes' },
+            10: { size: 10, boxRows: 2, boxCols: 5,  hasBoxes: true,  label: '10×10 Grid • 2×5 Boxes' },
+            11: { size: 11, boxRows: 1, boxCols: 11, hasBoxes: false, label: '11×11 Grid • Row & Column Rules' },
+            12: { size: 12, boxRows: 3, boxCols: 4,  hasBoxes: true,  label: '12×12 Grid • 3×4 Boxes' },
+            13: { size: 13, boxRows: 1, boxCols: 13, hasBoxes: false, label: '13×13 Grid • Row & Column Rules' },
+            14: { size: 14, boxRows: 2, boxCols: 7,  hasBoxes: true,  label: '14×14 Grid • 2×7 Boxes' }
+        };
+
+        const VALID_THEMES = ['ginkgo', 'sakura', 'fujisan'];
+        const VALID_SIZES = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
+        const VALID_COLOR_SUBMODES = ['both', 'colors'];
+        const VALID_KANA_FORMATS = ['num_hira_romaji', 'hira_romaji', 'kanji_hira_romaji'];
+        const VALID_QUOTE_CATEGORIES = ['haiku', 'novels', 'bushido'];
+        const VALID_QUOTE_FILTERS = ['all', 'kanji', 'hiragana', 'katakana'];
+
+        // 14 High-contrast, distinct traditional Japanese ceramic pigments (Nippon-iro) + Japanese Number Readings
+        const NIPPON_PALETTE = {
+            1:  { num: 1,  kanji: '一',   hiragana: 'いち',       katakana: 'イチ',       romaji: 'ichi',   enWord: 'one',      bg: '#D14949', light: '#FCEAEA', text: '#FFFFFF', ink: '#B53333', jpName: '茜',     enName: 'Crimson' },
+            2:  { num: 2,  kanji: '二',   hiragana: 'に',         katakana: 'ニ',         romaji: 'ni',     enWord: 'two',      bg: '#E07A35', light: '#FDF0E6', text: '#FFFFFF', ink: '#C4601D', jpName: '狐',     enName: 'Amber' },
+            3:  { num: 3,  kanji: '三',   hiragana: 'さん',       katakana: 'サン',       romaji: 'san',    enWord: 'three',    bg: '#D9A726', light: '#FCF6E3', text: '#2C221A', ink: '#A87C0C', jpName: '刈安',   enName: 'Gold' },
+            4:  { num: 4,  kanji: '四',   hiragana: 'よん',       katakana: 'ヨン',       romaji: 'yon',    enWord: 'four',     bg: '#5B9A59', light: '#EAF4EA', text: '#FFFFFF', ink: '#3F7A3D', jpName: '抹茶',   enName: 'Matcha' },
+            5:  { num: 5,  kanji: '五',   hiragana: 'ご',         katakana: 'ゴ',         romaji: 'go',     enWord: 'five',     bg: '#2D9B94', light: '#E5F5F4', text: '#FFFFFF', ink: '#1D7A74', jpName: '青磁',   enName: 'Celadon' },
+            6:  { num: 6,  kanji: '六',   hiragana: 'ろく',       katakana: 'ロク',       romaji: 'roku',   enWord: 'six',      bg: '#3B6EA5', light: '#E8F0F8', text: '#FFFFFF', ink: '#265382', jpName: '瑠璃',   enName: 'Lapis' },
+            7:  { num: 7,  kanji: '七',   hiragana: 'なな',       katakana: 'ナナ',       romaji: 'nana',   enWord: 'seven',    bg: '#7A589C', light: '#F1ECF6', text: '#FFFFFF', ink: '#5C3C7C', jpName: '藤',     enName: 'Wisteria' },
+            8:  { num: 8,  kanji: '八',   hiragana: 'はち',       katakana: 'ハチ',       romaji: 'hachi',  enWord: 'eight',    bg: '#CF638B', light: '#FAECF1', text: '#FFFFFF', ink: '#AD426A', jpName: '桃',     enName: 'Peach' },
+            9:  { num: 9,  kanji: '九',   hiragana: 'きゅう',     katakana: 'キュウ',     romaji: 'kyū',    enWord: 'nine',     bg: '#8C5A3C', light: '#F3ECE8', text: '#FFFFFF', ink: '#6E4228', jpName: '栗',     enName: 'Chestnut' },
+            10: { num: 10, kanji: '十',   hiragana: 'じゅう',     katakana: 'ジュウ',     romaji: 'jū',     enWord: 'ten',      bg: '#475569', light: '#EBF0F5', text: '#FFFFFF', ink: '#334155', jpName: '墨',     enName: 'Sumi Ink' },
+            11: { num: 11, kanji: '十一', hiragana: 'じゅういち', katakana: 'ジュウイチ', romaji: 'jūichi', enWord: 'eleven',   bg: '#2B5B6C', light: '#E6F0F3', text: '#FFFFFF', ink: '#1E4350', jpName: '藍鼠',   enName: 'Ai-nezumi' },
+            12: { num: 12, kanji: '十二', hiragana: 'じゅうに',   katakana: 'ジュウニ',   romaji: 'jūni',   enWord: 'twelve',   bg: '#A8497A', light: '#F7EBF1', text: '#FFFFFF', ink: '#85335C', jpName: '牡丹',   enName: 'Botan' },
+            13: { num: 13, kanji: '十三', hiragana: 'じゅうさん', katakana: 'ジュウサン', romaji: 'jūsan',  enWord: 'thirteen', bg: '#7B9D3B', light: '#EEF4DF', text: '#FFFFFF', ink: '#5B7728', jpName: '鶸萌黄', enName: 'Hiwamoegi' },
+            14: { num: 14, kanji: '十四', hiragana: 'じゅうよん', katakana: 'ジュウヨン', romaji: 'jūyon',  enWord: 'fourteen', bg: '#E16B5A', light: '#FCECE9', text: '#FFFFFF', ink: '#BA4C3C', jpName: '珊瑚色', enName: 'Sango-iro' }
+        };
+
+        // Curated Japanese Literary Collections with Kanji, Hiragana, Katakana, Romaji & English
+        const LITERARY_COLLECTIONS = {
+            haiku: {
+                badge: '俳句 · ICONIC HAIKU',
+                quotes: [
+                    {
+                        jp: '「古池や 蛙飛びこむ 水の音」',
+                        hiragana: '「ふるいけや かわずとびこむ みずのおと」',
+                        katakana: '「フルイケヤ カワズトビコム ミズノオト」',
+                        romaji: 'Furuike ya / kawazu tobikomu / mizu no oto',
+                        en: '“An old silent pond... A frog jumps into the pond— Splash! Silence again.”',
+                        author: 'Matsuo Bashō (松尾芭蕉, 1686)',
+                        note: 'Sabi & Ma: A single droplet of sound makes the surrounding stillness of the universe audible.'
+                    },
+                    {
+                        jp: '「菜の花や 月は東に 日は西に」',
+                        hiragana: '「なのはなや つきはひがしに ひはにしに」',
+                        katakana: '「ナノハナヤ ツキハヒガシニ ヒハニシニ」',
+                        romaji: 'Nanohana ya / tsuki wa higashi ni / hi wa nishi ni',
+                        en: '“Blossoming rapeseed! The moon is in the east, the sun is in the west.”',
+                        author: 'Yosa Buson (与謝蕪村, 1774)',
+                        note: 'Painterly Harmony: Golden spring blossoms below mirror the cosmic balance of sun and moon at twilight.'
+                    },
+                    {
+                        jp: '「露の世は 露の世ながら さりながら」',
+                        hiragana: '「つゆのよは つゆのよながら さりながら」',
+                        katakana: '「ツユノヨハ ツユノヨナガラ サリナガラ」',
+                        romaji: 'Tsuyu no yo wa / tsuyu no yo nagara / sarinagara',
+                        en: '“This dewdrop world— Is a dewdrop world, it’s true, and yet, and yet...”',
+                        author: 'Kobayashi Issa (小林一茶, 1819)',
+                        note: 'Human Warmth: Even knowing life is as fleeting as morning dew, the heart cherishes every bond.'
+                    },
+                    {
+                        jp: '「柿くへば 鐘が鳴るなり 法隆寺」',
+                        hiragana: '「かきくえば かねがなるなり ほうりゅうじ」',
+                        katakana: '「カキクエバ カネガナルナリ ホウリュウジ」',
+                        romaji: 'Kaki kueba / kane ga naru nari / Hōryū-ji',
+                        en: '“As I bite into a persimmon, a temple bell rings out— Hōryū-ji.”',
+                        author: 'Masaoka Shiki (正岡子規, 1895)',
+                        note: 'Shasei (Sketching from Life): Autumn sweetness on the tongue merges with the bronze echo of an ancient temple.'
+                    },
+                    {
+                        jp: '「朝顔に つるべ取られて もらい水」',
+                        hiragana: '「あさがおに つるべとられて もらいみず」',
+                        katakana: '「アサガオニ ツルベトラレテ モライミズ」',
+                        romaji: 'Asagao ni / tsurube torarete / moraimizu',
+                        en: '“The morning glory has wrapped around my well-bucket— I will ask a neighbor for water.”',
+                        author: 'Kaga no Chiyo-ni (加賀千代女, 18th Century)',
+                        note: 'Gentle Reverence: Choosing kindness toward a fragile morning blossom over everyday convenience.'
+                    }
+                ]
+            },
+            novels: {
+                badge: '近代小説 · MODERN NOVELS',
+                quotes: [
+                    {
+                        jp: '「智に働けば角が立つ。情に棹させば流される。意地を通せば窮屈だ。とかくに人の世は住みにくい。」',
+                        hiragana: '「ちにはたらけばかどがたつ。じょうにさおさせばながされる。いじをとおせばきゅうくつだ。とかくにひとのよはすみにくい。」',
+                        katakana: '「チニハタラケバカドガタツ。ジョウニサオサセバナガサレル。イジヲトオセバキュウクツダ。トカクニヒトノヨハスミニクイ。」',
+                        romaji: 'Chi ni hatarakeba kado ga tatsu. Jō ni saosaseba nagasareru. Iji o tōseba kyūkutsu da. Tokaku ni hito no yo wa suminikui.',
+                        en: '“Approach everything rationally, and you become harsh. Pole along in the stream of emotion, and you will be swept away... It is not a very agreeable place to live, this world of ours.”',
+                        author: 'Natsume Sōseki — Kusamakura (草枕, 1906)',
+                        note: 'Artistic Detachment: Sōseki’s narrator seeks serene poetic balance amidst the friction of modern life.'
+                    },
+                    {
+                        jp: '「国境の長いトンネルを抜けると雪国であった。夜の底が白くなった。」',
+                        hiragana: '「こっきょうのながいとんねるをぬけるとゆきぐにであった。よるのそこがしろくなった。」',
+                        katakana: '「コッキョウノナガイトンネルヲヌケルトユキグニデアッタ。ヨルノソコガシロクナッタ。」',
+                        romaji: 'Kokkyō no nagai tonneru o nukeru to yukiguni de atta. Yoru no soko ga shiroku natta.',
+                        en: '“The train came out of the long tunnel into the snow country. The bottom of the night turned white.”',
+                        author: 'Yasunari Kawabata — Snow Country (雪国, 1935)',
+                        note: 'Liminal Beauty: Crossing a mountain threshold into a hushed world of pure white snow and stillness.'
+                    },
+                    {
+                        jp: '「富士には、月見草がよく似合ふ。」',
+                        hiragana: '「ふじには、つきみそうがよくにあう。」',
+                        katakana: '「フジニハ、ツキミソウガヨクニアウ。」',
+                        romaji: 'Fuji ni wa, tsukimisō ga yoku niau.',
+                        en: '“Evening primroses suit Mount Fuji well.”',
+                        author: 'Osamu Dazai — One Hundred Views of Mount Fuji (富嶽百景, 1939)',
+                        note: 'Quiet Contrast: A tiny, resilient golden wildflower stands in quiet dignity beside Japan’s grandest peak.'
+                    },
+                    {
+                        jp: '「死は生の対極としてではなく、その一部として存在している。」',
+                        hiragana: '「しはせいのたいきょくとしてではなく、そのいちぶとしてそんざいしている。」',
+                        katakana: '「シハセイノタイキョクトシテデハナク、ソノイチブトシテソンザイシテイル。」',
+                        romaji: 'Shi wa sei no taikyoku to shite dewa naku, sono ichibu to shite sonzai shite iru.',
+                        en: '“Change and passing are not the opposite of life, but an inseparable part of its fabric.”',
+                        author: 'Haruki Murakami — Norwegian Wood (ノルウェイの森, 1987)',
+                        note: 'Modern Mono no Aware: Learning to carry memory and impermanence gently as we grow.'
+                    },
+                    {
+                        jp: '「人生は一行のボオドレエルにも若かない。」',
+                        hiragana: '「じんせいはいちぎょうのぼおどれえるにもしかなかい。」',
+                        katakana: '「ジンセイハイチギョウノボオドレエルニモシカナカイ。」',
+                        romaji: 'Jinsei wa ichigyō no Bōdorēru ni mo shikanai.',
+                        en: '“Human life is worth less than a single line of poetry—yet a single line can illuminate an entire world.”',
+                        author: 'Ryūnosuke Akutagawa — A Fool’s Life (或阿呆の一生, 1927)',
+                        note: 'Crystalline Craft: Distilling vast human experience into a single, luminous stroke of art.'
+                    },
+                    {
+                        jp: '「美というものは、やがて滅びるからこそ美しいのだ。」',
+                        hiragana: '「びというものは、やがてほろびるからこそうつくしいのだ。」',
+                        katakana: '「ビトイウモノハ、ヤガテホロビルカラコソウツクシイノダ。」',
+                        romaji: 'Bi to iu mono wa, yagate horobiru kara koso utsukushii no da.',
+                        en: '“Beauty is luminous precisely because it is fleeting and cannot be held forever.”',
+                        author: 'Yukio Mishima — The Temple of the Golden Pavilion (金閣寺, 1956)',
+                        note: 'Transience & Radiance: Like autumn leaves or sakura petals, harmony shines brightest in the moment.'
+                    }
+                ]
+            },
+            bushido: {
+                badge: '武士道 · BUSHIDŌ PHILOSOPHY',
+                quotes: [
+                    {
+                        jp: '「千日の稽古を鍛とし、万日の稽古を錬とす。」',
+                        hiragana: '「せんにちのけいこをたんとし、まんにちのけいこをれんとす。」',
+                        katakana: '「センニチノケイコヲタントシ、マンニチノケイコヲレントス。」',
+                        romaji: 'Sennichi no keiko o tan to shi, mannichi no keiko o ren to su.',
+                        en: '“A thousand days of practice to forge the foundation; ten thousand days of practice to polish and refine.”',
+                        author: 'Miyamoto Musashi — The Book of Five Rings (五輪書, 1645)',
+                        note: 'Patient Mastery: Every puzzle solved step by step sharpens clarity, patience, and intuition.'
+                    },
+                    {
+                        jp: '「武士道と云ふは、死ぬ事と見付けたり。」',
+                        hiragana: '「ぶしどうというは、しぬこととみつけたり。」',
+                        katakana: '「ブシドウトイウハ、シヌコトトミツケタリ。」',
+                        romaji: 'Bushidō to iu wa, shinu koto to mitsuketari.',
+                        en: '“The Way of the Warrior is found in letting go of hesitation and self-doubt.”',
+                        author: 'Yamamoto Tsunetomo — Hagakure (葉隠, 1716)',
+                        note: 'Single-Minded Clarity: When the mind lets go of worry over outcome, every action becomes clear and sincere.'
+                    },
+                    {
+                        jp: '「義は武士の掟にして、もっとも厳格なる教訓なり。」',
+                        hiragana: '「ぎはぶしのおきてにして、もっともげんかくなるきょうくんなり。」',
+                        katakana: '「ギハブシノオキテニシテ、モットモゲンカクナルキョウクンナリ。」',
+                        romaji: 'Gi wa bushi no okite ni shite, mottomo genkaku naru kyōkun nari.',
+                        en: '“Rectitude is the bone that gives firmness and stature; without it, neither hands move nor feet stand.”',
+                        author: 'Inazō Nitobe — Bushido: The Soul of Japan (武士道, 1900)',
+                        note: 'Inner Structure: Just as each row and column follows clear rules, integrity gives balance to character.'
+                    },
+                    {
+                        jp: '「心をどこにも止めぬこそ、不動智と申し候。」',
+                        hiragana: '「こころをどこにもとめぬこそ、ふどうちともうしそうろう。」',
+                        katakana: '「ココロヲドコニモトメヌコソ、フドウチトモウシソウロウ。」',
+                        romaji: 'Kokoro o doko ni mo tomenu koso, fudōchi to mōshi sōrō.',
+                        en: '“When the mind does not get stuck on any single square, it flows freely across the whole board—this is Immovable Wisdom.”',
+                        author: 'Takuan Sōhō — The Unfettered Mind (不動智神妙録, 17th Century)',
+                        note: 'Mushin (Unclouded Mind): Seeing the entire board calmly without clinging to a single spot.'
+                    },
+                    {
+                        jp: '「心に物なき時は、心広く体泰かなり。」',
+                        hiragana: '「こころにものなきときは、こころひろくたいやすかなり。」',
+                        katakana: '「ココロニモノナキトキハ、ココロヒロクタイヤスカナリ。」',
+                        romaji: 'Kokoro ni mono naki toki wa, kokoro hiroku tai yasukana nari.',
+                        en: '“When the heart is free of clutter, the mind is vast and the body is at peace.”',
+                        author: 'Uesugi Kenshin — Kakun Precepts (上杉謙信 家訓, 16th Century)',
+                        note: 'Serene Resolve: True strength comes from an uncluttered, tranquil mind.'
+                    }
+                ]
+            }
+        };
+
+        /* =========================================================================
+           2. SAFE STORAGE WRAPPER & APPLICATION STATE
+           ========================================================================= */
+        const STORAGE_KEY = 'waSudokuPrefs_v9';
+        let memoryStorageFallback = null;
+
+        function safeGetStorage(key) {
+            try {
+                if (typeof window !== 'undefined' && window.localStorage) {
+                    return window.localStorage.getItem(key);
+                }
+            } catch (err) {}
+            return memoryStorageFallback;
+        }
+
+        function safeSetStorage(key, value) {
+            memoryStorageFallback = value;
+            try {
+                if (typeof window !== 'undefined' && window.localStorage) {
+                    window.localStorage.setItem(key, value);
+                }
+            } catch (err) {}
+        }
+
+        function safeRemoveStorage(key) {
+            memoryStorageFallback = null;
+            try {
+                if (typeof window !== 'undefined' && window.localStorage) {
+                    window.localStorage.removeItem(key);
+                }
+            } catch (err) {}
+        }
+
+        // Core Active Game & Pending Setup State
+        let currentTheme = 'ginkgo';              // 'ginkgo' | 'sakura' | 'fujisan'
+        let currentSize = 14;                     // Active board size: 3..14 (Default 14x14)
+        let missingCount = 14;                    // Active board missing stones count (Default 14 for Super Easy)
+        let currentPreset = 'starter';            // 'starter' | 'easy' | 'medium' | 'hard' | 'custom'
+
+        // Staged setup values for Grid Size & Missing Stones so mid-game Options edits don't corrupt the active board
+        let pendingSize = 14;
+        let pendingMissingCount = 14;
+        let pendingPreset = 'starter';
+
+        // Visual & Enhancement Toggles (Apply live in-place without wiping puzzle progress)
+        let colorsEnabled = false;                // false = 'numbers' ('123'); true = uses colorStyleMode
+        let colorStyleMode = 'both';              // 'both' (Numbers + Colors) | 'colors' (Colors Only)
+        let displayMode = 'numbers';              // Derived: 'numbers' | 'both' | 'colors'
+
+        let hiraganaNumbersEnabled = false;       // false = standard numeral; true = shows Hiragana + Romaji/Kanji
+        let hiraganaNumberMode = 'num_hira_romaji'; // 'num_hira_romaji' | 'hira_romaji' | 'kanji_hira_romaji'
+
+        let quotesEnabled = false;                // false = clean victory dialog; true = reveals literary scroll
+        let quoteCollection = 'haiku';            // 'haiku' | 'novels' | 'bushido'
+        let quoteScriptFilter = 'all';            // 'all' | 'kanji' | 'hiragana' | 'katakana'
+        let currentQuoteIndex = 0;
+
+        let soundEnabled = true;
+        let skipSetupNextTime = false;
+        let hasSavedPrefs = false;
+        let hasActiveGame = false;
+
+        let solutionGrid = [];
+        let playerGrid = [];
+        let fixedMask = [];
+        let selectedCell = null;
+        let conflictCells = [];
+        let hintState = null;
+        let completedUnits = new Set();
+
+        // Pointer Drag-and-Drop State
+        let dragState = {
+            pointerId: null,
+            val: null,
+            startX: 0,
+            startY: 0,
+            isDragging: false,
+            hoverCell: null
+        };
+
+        function syncDerivedDisplayMode() {
+            displayMode = colorsEnabled ? colorStyleMode : 'numbers';
+        }
+
+        function getMinMissingForSize(size) {
+            return 1;
+        }
+
+        function getMaxMissingForSize(size) {
+            const validSz = VALID_SIZES.includes(Number(size)) ? Number(size) : 14;
+            return validSz * validSz - validSz;
+        }
+
+        function normalizeKanaFormat(rawFormat) {
+            // Support both legacy and canonical format keys
+            if (rawFormat === 'num_kana_text') return 'num_hira_romaji';
+            if (rawFormat === 'kana_text') return 'hira_romaji';
+            if (rawFormat === 'kanji_kana') return 'kanji_hira_romaji';
+            if (VALID_KANA_FORMATS.includes(rawFormat)) return rawFormat;
+            return 'num_hira_romaji';
+        }
+
+        function applyDefaultVariables() {
+            currentTheme = 'ginkgo';
+            currentSize = 14;
+            missingCount = 14;
+            currentPreset = 'starter';
+            pendingSize = 14;
+            pendingMissingCount = 14;
+            pendingPreset = 'starter';
+            colorsEnabled = false;
+            colorStyleMode = 'both';
+            hiraganaNumbersEnabled = false;
+            hiraganaNumberMode = 'num_hira_romaji';
+            quotesEnabled = false;
+            quoteCollection = 'haiku';
+            quoteScriptFilter = 'all';
+            soundEnabled = true;
+            skipSetupNextTime = false;
+            syncDerivedDisplayMode();
+        }
+
+        function loadSettings() {
+            hasSavedPrefs = false;
+            applyDefaultVariables();
+            try {
+                const raw = safeGetStorage(STORAGE_KEY);
+                if (!raw) return;
+                const prefs = JSON.parse(raw);
+                if (!prefs || typeof prefs !== 'object') return;
+
+                hasSavedPrefs = true;
+
+                // Validate theme
+                if (VALID_THEMES.includes(prefs.theme)) {
+                    currentTheme = prefs.theme;
+                }
+
+                // Validate grid size
+                const parsedSize = Number(prefs.size);
+                if (VALID_SIZES.includes(parsedSize)) {
+                    currentSize = parsedSize;
+                } else {
+                    currentSize = 14;
+                }
+
+                // Validate and clamp missing stones count
+                const minM = getMinMissingForSize(currentSize);
+                const maxM = getMaxMissingForSize(currentSize);
+                const rawMissing = typeof prefs.missing === 'number' ? prefs.missing : prefs.missingCount;
+                if (typeof rawMissing === 'number' && !isNaN(rawMissing)) {
+                    missingCount = Math.max(minM, Math.min(maxM, Math.round(rawMissing)));
+                } else {
+                    missingCount = currentSize;
+                }
+
+                currentPreset = detectPresetFromCount(currentSize, missingCount);
+                pendingSize = currentSize;
+                pendingMissingCount = missingCount;
+                pendingPreset = currentPreset;
+
+                // Validate color options
+                const rawEnableColors = typeof prefs.enableColors === 'boolean' ? prefs.enableColors : prefs.colorsEnabled;
+                if (typeof rawEnableColors === 'boolean') {
+                    colorsEnabled = rawEnableColors;
+                }
+                const rawColorSub = prefs.colorSubMode || prefs.colorStyleMode;
+                if (VALID_COLOR_SUBMODES.includes(rawColorSub)) {
+                    colorStyleMode = rawColorSub;
+                }
+                syncDerivedDisplayMode();
+
+                // Validate kana options
+                const rawEnableKana = typeof prefs.enableKana === 'boolean' ? prefs.enableKana : prefs.hiraganaNumbersEnabled;
+                if (typeof rawEnableKana === 'boolean') {
+                    hiraganaNumbersEnabled = rawEnableKana;
+                }
+                const rawKanaFmt = prefs.kanaFormat || prefs.hiraganaNumberMode;
+                hiraganaNumberMode = normalizeKanaFormat(rawKanaFmt);
+
+                // Validate literary quotation options
+                const rawEnableQuotes = typeof prefs.enableQuotes === 'boolean' ? prefs.enableQuotes : prefs.quotesEnabled;
+                if (typeof rawEnableQuotes === 'boolean') {
+                    quotesEnabled = rawEnableQuotes;
+                }
+                const rawQuoteCat = prefs.quoteCategory || prefs.quoteCollection;
+                if (VALID_QUOTE_CATEGORIES.includes(rawQuoteCat)) {
+                    quoteCollection = rawQuoteCat;
+                }
+                if (VALID_QUOTE_FILTERS.includes(prefs.quoteScriptFilter)) {
+                    quoteScriptFilter = prefs.quoteScriptFilter;
+                }
+
+                if (typeof prefs.sound === 'boolean') soundEnabled = prefs.sound;
+                if (typeof prefs.skipSetup === 'boolean') skipSetupNextTime = prefs.skipSetup;
+            } catch (e) {
+                hasSavedPrefs = false;
+                applyDefaultVariables();
+            }
+        }
+
+        function saveSettings() {
+            try {
+                const validSize = VALID_SIZES.includes(Number(pendingSize)) ? Number(pendingSize) : 14;
+                const minM = getMinMissingForSize(validSize);
+                const maxM = getMaxMissingForSize(validSize);
+                const clampedMissing = Math.max(minM, Math.min(maxM, Math.round(pendingMissingCount)));
+
+                const prefs = {
+                    theme: VALID_THEMES.includes(currentTheme) ? currentTheme : 'ginkgo',
+                    size: validSize,
+                    missing: clampedMissing,
+                    missingCount: clampedMissing,
+                    preset: pendingPreset,
+                    enableColors: Boolean(colorsEnabled),
+                    colorsEnabled: Boolean(colorsEnabled),
+                    colorSubMode: VALID_COLOR_SUBMODES.includes(colorStyleMode) ? colorStyleMode : 'both',
+                    colorStyleMode: VALID_COLOR_SUBMODES.includes(colorStyleMode) ? colorStyleMode : 'both',
+                    enableKana: Boolean(hiraganaNumbersEnabled),
+                    hiraganaNumbersEnabled: Boolean(hiraganaNumbersEnabled),
+                    kanaFormat: normalizeKanaFormat(hiraganaNumberMode),
+                    hiraganaNumberMode: normalizeKanaFormat(hiraganaNumberMode),
+                    enableQuotes: Boolean(quotesEnabled),
+                    quotesEnabled: Boolean(quotesEnabled),
+                    quoteCategory: VALID_QUOTE_CATEGORIES.includes(quoteCollection) ? quoteCollection : 'haiku',
+                    quoteCollection: VALID_QUOTE_CATEGORIES.includes(quoteCollection) ? quoteCollection : 'haiku',
+                    quoteScriptFilter: VALID_QUOTE_FILTERS.includes(quoteScriptFilter) ? quoteScriptFilter : 'all',
+                    sound: Boolean(soundEnabled),
+                    skipSetup: Boolean(skipSetupNextTime)
+                };
+                safeSetStorage(STORAGE_KEY, JSON.stringify(prefs));
+            } catch (e) {}
+        }
+
+        // Backwards-compatible aliases
+        const loadPreferences = loadSettings;
+        const savePreferences = saveSettings;
+
+        function resetToDefaults() {
+            playSound('erase');
+            safeRemoveStorage(STORAGE_KEY);
+            safeRemoveStorage('waSudokuPrefs_v8');
+            safeRemoveStorage('waSudokuPrefs_v7');
+            safeRemoveStorage('waSudokuPrefs_v6');
+            safeRemoveStorage('waSudokuPrefs_v5');
+            safeRemoveStorage('waSudokuPrefs_v4');
+            hasSavedPrefs = false;
+            applyDefaultVariables();
+            document.body.setAttribute('data-theme', currentTheme);
+            syncControlStyles();
+            initAmbientNatureParticles();
+            startNewGame();
+            updateHelperMessage('Preferences reset to defaults (14×14 • Ginkgo • Numbers).');
+        }
+
+        /* =========================================================================
+           3. JAPANESE PENTATONIC WEB AUDIO SOUNDSCAPE (YO SCALE)
+           ========================================================================= */
+        let audioCtx = null;
+        const PENTATONIC_NOTES = [293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51, 1567.98, 1760.00];
+
+        function getAudioContext() {
+            try {
+                if (!audioCtx) {
+                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContextClass) audioCtx = new AudioContextClass();
+                }
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume().catch(() => {});
+                }
+            } catch (e) {}
+            return audioCtx;
+        }
+
+        function playKotoPluck(freq, duration = 0.28, delay = 0, volume = 0.11, wave = 'triangle') {
+            if (!soundEnabled) return;
+            try {
+                const ctx = getAudioContext();
+                if (!ctx) return;
+                const now = ctx.currentTime + delay;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+
+                osc.type = wave;
+                osc.frequency.setValueAtTime(freq, now);
+
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(volume, now + 0.012);
+                gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + duration + 0.02);
+            } catch (e) {}
+        }
+
+        function playSound(effect, pieceVal = 1) {
+            if (!soundEnabled) return;
+            switch (effect) {
+                case 'tap':
+                    playKotoPluck(360, 0.055, 0, 0.06, 'sine');
+                    break;
+                case 'place': {
+                    const note = PENTATONIC_NOTES[(pieceVal - 1) % PENTATONIC_NOTES.length];
+                    playKotoPluck(note, 0.26, 0, 0.12, 'triangle');
+                    playKotoPluck(note * 1.5, 0.18, 0.04, 0.05, 'sine');
+                    break;
+                }
+                case 'erase':
+                    playKotoPluck(329.63, 0.12, 0, 0.07, 'sine');
+                    playKotoPluck(261.63, 0.14, 0.04, 0.06, 'sine');
+                    break;
+                case 'oops':
+                    playKotoPluck(233.08, 0.18, 0, 0.10, 'sine');
+                    playKotoPluck(207.65, 0.22, 0.08, 0.10, 'sine');
+                    break;
+                case 'hint':
+                    playKotoPluck(587.33, 0.18, 0, 0.09, 'sine');
+                    playKotoPluck(880.00, 0.28, 0.07, 0.10, 'triangle');
+                    break;
+                case 'unit':
+                    [523.25, 587.33, 783.99, 880.00].forEach((f, i) => {
+                        playKotoPluck(f, 0.24, i * 0.06, 0.11, 'triangle');
+                    });
+                    break;
+                case 'win':
+                    [440.00, 523.25, 587.33, 783.99, 880.00, 1046.50].forEach((f, i) => {
+                        playKotoPluck(f, i === 5 ? 0.55 : 0.24, i * 0.085, 0.13, 'triangle');
+                    });
+                    break;
+            }
+        }
+
+        /* =========================================================================
+           4. INSTANT MATHEMATICAL SUDOKU GENERATOR (3x3 TO 10x10)
+           ========================================================================= */
+        function shuffle(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function getBoxIndex(r, c, size = currentSize) {
+            const cfg = GRID_CONFIGS[size];
+            if (!cfg.hasBoxes) return (r + c) % 2;
+            const boxesPerRow = size / cfg.boxCols;
+            return Math.floor(r / cfg.boxRows) * boxesPerRow + Math.floor(c / cfg.boxCols);
+        }
+
+        function getBoxCells(boxIdx, size = currentSize) {
+            const cfg = GRID_CONFIGS[size];
+            const boxesPerRow = size / cfg.boxCols;
+            const startRow = Math.floor(boxIdx / boxesPerRow) * cfg.boxRows;
+            const startCol = (boxIdx % boxesPerRow) * cfg.boxCols;
+            const cells = [];
+            for (let r = startRow; r < startRow + cfg.boxRows; r++) {
+                for (let c = startCol; c < startCol + cfg.boxCols; c++) {
+                    cells.push({ r, c });
+                }
+            }
+            return cells;
+        }
+
+        function generateSolvedBoard(size) {
+            const cfg = GRID_CONFIGS[size];
+            const { boxRows, boxCols, hasBoxes } = cfg;
+
+            let grid = Array.from({ length: size }, (_, r) =>
+                Array.from({ length: size }, (_, c) =>
+                    ((r * boxCols + Math.floor(r / boxRows) + c) % size) + 1
+                )
+            );
+
+            if (!hasBoxes) {
+                const rowOrder = shuffle(Array.from({ length: size }, (_, i) => i));
+                const colOrder = shuffle(Array.from({ length: size }, (_, i) => i));
+                grid = rowOrder.map(r => colOrder.map(c => grid[r][c]));
+            } else {
+                const numBands = size / boxRows;
+                const bandOrder = shuffle(Array.from({ length: numBands }, (_, i) => i));
+                const rowOrder = [];
+                for (const b of bandOrder) {
+                    const rowsInBand = shuffle(Array.from({ length: boxRows }, (_, i) => b * boxRows + i));
+                    rowOrder.push(...rowsInBand);
+                }
+
+                const numStacks = size / boxCols;
+                const stackOrder = shuffle(Array.from({ length: numStacks }, (_, i) => i));
+                const colOrder = [];
+                for (const s of stackOrder) {
+                    const colsInStack = shuffle(Array.from({ length: boxCols }, (_, i) => s * boxCols + i));
+                    colOrder.push(...colsInStack);
+                }
+
+                grid = rowOrder.map(r => colOrder.map(c => grid[r][c]));
+            }
+
+            const symMap = shuffle(Array.from({ length: size }, (_, i) => i + 1));
+            return grid.map(row => row.map(val => symMap[val - 1]));
+        }
+
+        function generatePuzzle(size, numMissing) {
+            const solution = generateSolvedBoard(size);
+            const puzzle = solution.map(row => [...row]);
+            const cfg = GRID_CONFIGS[size];
+            const totalCells = size * size;
+            const targetMissing = Math.max(1, Math.min(totalCells - size, numMissing));
+
+            const unitGroups = [];
+            if (cfg.hasBoxes) {
+                for (let b = 0; b < size; b++) {
+                    unitGroups.push(shuffle(getBoxCells(b, size)));
+                }
+            } else {
+                for (let r = 0; r < size; r++) {
+                    unitGroups.push(shuffle(Array.from({ length: size }, (_, c) => ({ r, c }))));
+                }
+            }
+
+            const basePerUnit = Math.floor(targetMissing / size);
+            const remainder = targetMissing % size;
+            const unitOrder = shuffle(Array.from({ length: size }, (_, i) => i));
+
+            let removed = 0;
+            const usedCols = new Set();
+
+            for (let idx = 0; idx < size; idx++) {
+                const u = unitOrder[idx];
+                const quota = Math.min(size, basePerUnit + (idx < remainder ? 1 : 0));
+                const candidates = unitGroups[u];
+                candidates.sort((a, b) => (usedCols.has(a.c) ? 1 : 0) - (usedCols.has(b.c) ? 1 : 0));
+
+                for (let q = 0; q < quota && q < candidates.length; q++) {
+                    const { r, c } = candidates[q];
+                    if (puzzle[r][c] !== 0) {
+                        puzzle[r][c] = 0;
+                        usedCols.add(c);
+                        removed++;
+                    }
+                }
+            }
+
+            if (removed < targetMissing) {
+                const allFilled = [];
+                for (let r = 0; r < size; r++) {
+                    for (let c = 0; c < size; c++) {
+                        if (puzzle[r][c] !== 0) allFilled.push({ r, c });
+                    }
+                }
+                for (const cell of shuffle(allFilled)) {
+                    if (removed >= targetMissing) break;
+                    puzzle[cell.r][cell.c] = 0;
+                    removed++;
+                }
+            }
+
+            return { solution, puzzle };
+        }
+
+        /* =========================================================================
+           5. THEME, SIZE, SLIDER & DISPLAY MODE CONTROLS
+           ========================================================================= */
+        function getPresetMissingCount(size, preset) {
+            const total = size * size;
+            const maxMissing = getMaxMissingForSize(size);
+            if (preset === 'starter') return size;
+            if (preset === 'easy') return Math.max(size + 1, Math.round(total * 0.30));
+            if (preset === 'medium') return Math.round(total * 0.46);
+            if (preset === 'hard') return Math.min(maxMissing, Math.round(total * 0.64));
+            return pendingMissingCount;
+        }
+
+        function detectPresetFromCount(size, count) {
+            const presets = ['starter', 'easy', 'medium', 'hard'];
+            for (const p of presets) {
+                if (getPresetMissingCount(size, p) === count) return p;
+            }
+            return 'custom';
+        }
+
+        function setJapaneseTheme(themeKey) {
+            if (!THEME_META[themeKey]) return;
+            playSound('tap');
+            currentTheme = themeKey;
+            document.body.setAttribute('data-theme', themeKey);
+            syncControlStyles();
+            initAmbientNatureParticles();
+            saveSettings();
+            if (hasActiveGame) {
+                renderNumpad();
+                renderBoard();
+            }
+        }
+
+        function syncControlStyles() {
+            document.body.setAttribute('data-theme', currentTheme);
+            syncDerivedDisplayMode();
+
+            // 1. Aesthetic Style Cards in Setup Modal
+            VALID_THEMES.forEach(t => {
+                const card = document.getElementById(`theme-card-${t}`);
+                if (!card) return;
+                if (t === currentTheme) {
+                    card.style.backgroundColor = 'var(--frame-dark)';
+                    card.style.borderColor = 'var(--frame-dark)';
+                    card.style.color = '#FFFFFF';
+                } else {
+                    card.style.backgroundColor = 'var(--surface)';
+                    card.style.borderColor = 'var(--frame-border)';
+                    card.style.color = 'var(--text-main)';
+                }
+            });
+
+            // 2. Grid Size Buttons (Reflects staged pendingSize inside Setup/Options modal)
+            VALID_SIZES.forEach(sz => {
+                const btn = document.getElementById(`size-btn-${sz}`);
+                if (!btn) return;
+                if (sz === pendingSize) {
+                    btn.style.backgroundColor = 'var(--frame-dark)';
+                    btn.style.borderColor = 'var(--frame-dark)';
+                    btn.style.color = '#FFFFFF';
+                } else {
+                    btn.style.backgroundColor = 'var(--surface)';
+                    btn.style.borderColor = 'var(--frame-border)';
+                    btn.style.color = 'var(--text-main)';
+                }
+            });
+
+            // 3. Difficulty Preset Buttons (Reflects staged pendingSize & pendingMissingCount)
+            const maxMissing = getMaxMissingForSize(pendingSize);
+            pendingMissingCount = Math.max(1, Math.min(maxMissing, pendingMissingCount));
+            pendingPreset = detectPresetFromCount(pendingSize, pendingMissingCount);
+
+            ['starter', 'easy', 'medium', 'hard'].forEach(p => {
+                const btn = document.getElementById(`preset-btn-${p}`);
+                if (!btn) return;
+                if (p === pendingPreset) {
+                    btn.style.backgroundColor = 'var(--accent-primary)';
+                    btn.style.borderColor = 'var(--accent-primary)';
+                    btn.style.color = 'var(--accent-primary-text)';
+                } else {
+                    btn.style.backgroundColor = 'var(--surface)';
+                    btn.style.borderColor = 'var(--frame-border)';
+                    btn.style.color = 'var(--text-main)';
+                }
+            });
+
+            // 4. Optional Colors Toggle & Sub-options
+            const colorsTrack = document.getElementById('toggle-colors-track');
+            const colorsSubpanel = document.getElementById('colors-subpanel');
+            if (colorsTrack) {
+                colorsTrack.classList.toggle('active', colorsEnabled);
+                colorsTrack.setAttribute('aria-checked', String(colorsEnabled));
+            }
+            if (colorsSubpanel) {
+                colorsSubpanel.classList.toggle('hidden', !colorsEnabled);
+            }
+
+            VALID_COLOR_SUBMODES.forEach(mode => {
+                const btn = document.getElementById(`color-mode-${mode}`);
+                if (!btn) return;
+                if (mode === colorStyleMode) {
+                    btn.style.backgroundColor = 'var(--accent-primary)';
+                    btn.style.borderColor = 'var(--accent-primary)';
+                    btn.style.color = 'var(--accent-primary-text)';
+                } else {
+                    btn.style.backgroundColor = 'var(--surface-solid)';
+                    btn.style.borderColor = 'var(--frame-border)';
+                    btn.style.color = 'var(--text-main)';
+                }
+            });
+
+            // 4b. Optional Number Text & Hiragana Toggle & Sub-options
+            const kanaTrack = document.getElementById('toggle-kana-track');
+            const kanaSubpanel = document.getElementById('kana-subpanel');
+            if (kanaTrack) {
+                kanaTrack.classList.toggle('active', hiraganaNumbersEnabled);
+                kanaTrack.setAttribute('aria-checked', String(hiraganaNumbersEnabled));
+            }
+            if (kanaSubpanel) {
+                kanaSubpanel.classList.toggle('hidden', !hiraganaNumbersEnabled);
+            }
+
+            VALID_KANA_FORMATS.forEach(kMode => {
+                const btn = document.getElementById(`kana-mode-${kMode}`);
+                if (!btn) return;
+                if (kMode === hiraganaNumberMode) {
+                    btn.style.backgroundColor = 'var(--accent-primary)';
+                    btn.style.borderColor = 'var(--accent-primary)';
+                    btn.style.color = 'var(--accent-primary-text)';
+                } else {
+                    btn.style.backgroundColor = 'var(--surface-solid)';
+                    btn.style.borderColor = 'var(--frame-border)';
+                    btn.style.color = 'var(--text-main)';
+                }
+            });
+
+            // 5. Optional Literary Quotations Toggle & Sub-options
+            const quotesTrack = document.getElementById('toggle-quotes-track');
+            const quotesSubpanel = document.getElementById('quotes-subpanel');
+            if (quotesTrack) {
+                quotesTrack.classList.toggle('active', quotesEnabled);
+                quotesTrack.setAttribute('aria-checked', String(quotesEnabled));
+            }
+            if (quotesSubpanel) {
+                quotesSubpanel.classList.toggle('hidden', !quotesEnabled);
+            }
+
+            VALID_QUOTE_CATEGORIES.forEach(qKey => {
+                const card = document.getElementById(`quote-card-${qKey}`);
+                if (!card) return;
+                if (qKey === quoteCollection) {
+                    card.style.backgroundColor = 'var(--frame-dark)';
+                    card.style.borderColor = 'var(--frame-dark)';
+                    card.style.color = '#FFFFFF';
+                } else {
+                    card.style.backgroundColor = 'var(--surface-solid)';
+                    card.style.borderColor = 'var(--frame-border)';
+                    card.style.color = 'var(--text-main)';
+                }
+            });
+
+            // 6. Subtitle, Slider & Checkbox
+            const cfg = GRID_CONFIGS[pendingSize] || GRID_CONFIGS[14];
+            const subEl = document.getElementById('setup-rule-subtitle');
+            if (subEl) subEl.textContent = cfg.label;
+
+            const slider = document.getElementById('missing-slider');
+            if (slider) {
+                slider.min = 1;
+                slider.max = maxMissing;
+                slider.value = pendingMissingCount;
+            }
+
+            const missingLabel = document.getElementById('missing-count-label');
+            const totalLabel = document.getElementById('total-cells-label');
+            if (missingLabel) missingLabel.textContent = pendingMissingCount;
+            if (totalLabel) totalLabel.textContent = pendingSize * pendingSize;
+
+            const skipCheckbox = document.getElementById('skip-setup-checkbox');
+            if (skipCheckbox) skipCheckbox.checked = skipSetupNextTime;
+
+            const soundIcon = document.getElementById('sound-icon');
+            const soundLabel = document.getElementById('sound-label');
+            if (soundIcon) soundIcon.textContent = soundEnabled ? '🔊' : '🔇';
+            if (soundLabel) soundLabel.textContent = soundEnabled ? 'Sound On' : 'Sound Off';
+
+            // 7. Show notice if user modified size or missing count while a game is active
+            const noticeEl = document.getElementById('pending-puzzle-notice');
+            if (noticeEl) {
+                const hasPuzzleParamChange = hasActiveGame && (pendingSize !== currentSize || pendingMissingCount !== missingCount);
+                noticeEl.classList.toggle('hidden', !hasPuzzleParamChange);
+                noticeEl.classList.toggle('flex', hasPuzzleParamChange);
+            }
+        }
+
+        function selectGridSizeInSetup(newSize) {
+            if (!GRID_CONFIGS[newSize]) return;
+            playSound('tap');
+            const prevPreset = pendingPreset === 'custom' ? 'starter' : pendingPreset;
+            pendingSize = newSize;
+            pendingMissingCount = getPresetMissingCount(newSize, prevPreset);
+            syncControlStyles();
+            saveSettings();
+        }
+
+        function applyMissingPresetInSetup(preset) {
+            playSound('tap');
+            pendingPreset = preset;
+            pendingMissingCount = getPresetMissingCount(pendingSize, preset);
+            syncControlStyles();
+            saveSettings();
+        }
+
+        function onMissingSliderSetupInput(val) {
+            const parsed = parseInt(val, 10);
+            if (!isNaN(parsed)) {
+                const maxM = getMaxMissingForSize(pendingSize);
+                pendingMissingCount = Math.max(1, Math.min(maxM, parsed));
+                syncControlStyles();
+                saveSettings();
+            }
+        }
+
+        function adjustMissingInSetup(delta) {
+            const maxMissing = getMaxMissingForSize(pendingSize);
+            const nextVal = Math.max(1, Math.min(maxMissing, pendingMissingCount + delta));
+            if (nextVal !== pendingMissingCount) {
+                pendingMissingCount = nextVal;
+                playSound('tap');
+                syncControlStyles();
+                saveSettings();
+            }
+        }
+
+        function refreshLiveBoardAndPad() {
+            if (!hasActiveGame) return;
+            renderNumpad();
+            renderBoard();
+            resizeBoard();
+            requestAnimationFrame(resizeBoard);
+        }
+
+        function toggleColorsEnabled() {
+            playSound('tap');
+            colorsEnabled = !colorsEnabled;
+            syncControlStyles();
+            saveSettings();
+            refreshLiveBoardAndPad();
+        }
+
+        function setColorStyleMode(mode) {
+            if (!VALID_COLOR_SUBMODES.includes(mode)) return;
+            playSound('tap');
+            colorStyleMode = mode;
+            colorsEnabled = true;
+            syncControlStyles();
+            saveSettings();
+            refreshLiveBoardAndPad();
+        }
+
+        function toggleHiraganaNumbersEnabled() {
+            playSound('tap');
+            hiraganaNumbersEnabled = !hiraganaNumbersEnabled;
+            syncControlStyles();
+            saveSettings();
+            refreshLiveBoardAndPad();
+        }
+
+        function setHiraganaNumberMode(mode) {
+            const normalized = normalizeKanaFormat(mode);
+            playSound('tap');
+            hiraganaNumberMode = normalized;
+            hiraganaNumbersEnabled = true;
+            syncControlStyles();
+            saveSettings();
+            refreshLiveBoardAndPad();
+        }
+
+        function toggleQuotesEnabled() {
+            playSound('tap');
+            quotesEnabled = !quotesEnabled;
+            syncControlStyles();
+            saveSettings();
+        }
+
+        function setQuoteCollection(colKey) {
+            if (!LITERARY_COLLECTIONS[colKey]) return;
+            playSound('tap');
+            quoteCollection = colKey;
+            quotesEnabled = true;
+            syncControlStyles();
+            saveSettings();
+        }
+
+        function setQuoteScriptFilter(filterKey) {
+            if (!VALID_QUOTE_FILTERS.includes(filterKey)) return;
+            playSound('tap');
+            quoteScriptFilter = filterKey;
+            syncQuoteScriptFilterUI();
+            saveSettings();
+        }
+
+        function syncQuoteScriptFilterUI() {
+            VALID_QUOTE_FILTERS.forEach(tab => {
+                const btn = document.getElementById(`script-tab-${tab}`);
+                if (!btn) return;
+                if (tab === quoteScriptFilter) {
+                    btn.style.backgroundColor = 'var(--frame-dark)';
+                    btn.style.color = '#FFFFFF';
+                } else {
+                    btn.style.backgroundColor = 'transparent';
+                    btn.style.color = 'var(--text-muted)';
+                }
+            });
+
+            const rowKanji = document.getElementById('quote-row-kanji');
+            const rowHiragana = document.getElementById('quote-row-hiragana');
+            const rowKatakana = document.getElementById('quote-row-katakana');
+
+            if (rowKanji) rowKanji.classList.toggle('hidden', quoteScriptFilter !== 'all' && quoteScriptFilter !== 'kanji');
+            if (rowHiragana) rowHiragana.classList.toggle('hidden', quoteScriptFilter !== 'all' && quoteScriptFilter !== 'hiragana');
+            if (rowKatakana) rowKatakana.classList.toggle('hidden', quoteScriptFilter !== 'all' && quoteScriptFilter !== 'katakana');
+        }
+
+        function renderVictoryQuoteCard(index) {
+            const col = LITERARY_COLLECTIONS[quoteCollection] || LITERARY_COLLECTIONS.haiku;
+            const quotes = col.quotes;
+            currentQuoteIndex = ((index % quotes.length) + quotes.length) % quotes.length;
+            const q = quotes[currentQuoteIndex];
+
+            const badgeEl = document.getElementById('win-quote-badge');
+            const jpEl = document.getElementById('win-quote-jp');
+            const hiraEl = document.getElementById('win-quote-hiragana');
+            const kataEl = document.getElementById('win-quote-katakana');
+            const romajiEl = document.getElementById('win-quote-romaji');
+            const enEl = document.getElementById('win-quote-en');
+            const authorEl = document.getElementById('win-quote-author');
+            const noteEl = document.getElementById('win-quote-note');
+
+            if (badgeEl) badgeEl.textContent = col.badge;
+            if (jpEl) jpEl.textContent = q.jp;
+            if (hiraEl) hiraEl.textContent = q.hiragana || '';
+            if (kataEl) kataEl.textContent = q.katakana || '';
+            if (romajiEl) romajiEl.textContent = q.romaji;
+            if (enEl) enEl.textContent = q.en;
+            if (authorEl) authorEl.textContent = `— ${q.author}`;
+            if (noteEl) noteEl.textContent = q.note;
+
+            syncQuoteScriptFilterUI();
+        }
+
+        function cycleVictoryQuote() {
+            playSound('tap');
+            renderVictoryQuoteCard(currentQuoteIndex + 1);
+        }
+
+        function onSkipSetupToggle(checked) {
+            playSound('tap');
+            skipSetupNextTime = Boolean(checked);
+            saveSettings();
+        }
+
+        function openSetupModal(isMidGame = false) {
+            if (isMidGame) playSound('tap');
+            // Sync staged setup size & missing count to active board when opening Options
+            pendingSize = currentSize;
+            pendingMissingCount = missingCount;
+            pendingPreset = currentPreset;
+            syncControlStyles();
+
+            const closeBtn = document.getElementById('close-setup-btn');
+            const resumeBtn = document.getElementById('resume-game-modal-btn');
+            const checkBtn = document.getElementById('check-board-modal-btn');
+            const startLabel = document.getElementById('start-btn-label');
+            const headerStartLabel = document.getElementById('header-start-btn-label');
+
+            if (isMidGame && hasActiveGame) {
+                closeBtn.classList.remove('hidden');
+                resumeBtn.classList.remove('hidden');
+                checkBtn.classList.remove('hidden');
+                if (startLabel) startLabel.textContent = '▶ Start New Game · 新しい対局';
+                if (headerStartLabel) headerStartLabel.textContent = 'New Game';
+            } else {
+                closeBtn.classList.add('hidden');
+                resumeBtn.classList.add('hidden');
+                checkBtn.classList.add('hidden');
+                if (startLabel) startLabel.textContent = '▶ Start Game · 対局開始';
+                if (headerStartLabel) headerStartLabel.textContent = 'Start Game';
+            }
+
+            const modal = document.getElementById('setup-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        // Applies all visual/display toggles (Theme, Colors, Kana, Quotations, Sound) in-place WITHOUT wiping puzzle progress
+        function applyVisualOptionsAndResume() {
+            playSound('tap');
+            // Revert staged size/missing to active board if user chose Resume instead of New Game
+            pendingSize = currentSize;
+            pendingMissingCount = missingCount;
+            pendingPreset = currentPreset;
+            syncControlStyles();
+            saveSettings();
+
+            const modal = document.getElementById('setup-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+
+            refreshLiveBoardAndPad();
+        }
+
+        function closeSetupModal() {
+            applyVisualOptionsAndResume();
+        }
+
+        function confirmSetupAndStartGame() {
+            playSound('place', 3);
+            currentSize = VALID_SIZES.includes(Number(pendingSize)) ? Number(pendingSize) : 14;
+            const maxM = getMaxMissingForSize(currentSize);
+            missingCount = Math.max(1, Math.min(maxM, Math.round(pendingMissingCount)));
+            currentPreset = detectPresetFromCount(currentSize, missingCount);
+            pendingSize = currentSize;
+            pendingMissingCount = missingCount;
+            pendingPreset = currentPreset;
+
+            saveSettings();
+            const modal = document.getElementById('setup-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            startNewGame();
+        }
+
+        function quickNewPuzzle() {
+            playSound('place', 2);
+            startNewGame();
+        }
+
+        function openOptionsFromWinModal() {
+            const winModal = document.getElementById('win-modal');
+            winModal.classList.add('hidden');
+            winModal.classList.remove('flex');
+            openSetupModal(true);
+        }
+
+        /* =========================================================================
+           6. RENDERING BOARD, DIRECTLY ATTACHED NUMBER PAD & AUTO-FIT SIZING
+           ========================================================================= */
+        function resizeBoard() {
+            const headerEl = document.getElementById('app-header');
+            const dockEl = document.getElementById('dock-wrap');
+            const boardEl = document.getElementById('sudoku-board');
+            const columnEl = document.getElementById('game-column');
+            const numRow = document.getElementById('numpad-grid');
+            const actionEl = document.getElementById('action-bar');
+            if (!boardEl || !dockEl || !columnEl) return;
+
+            if (numRow) {
+                numRow.classList.toggle('kana-mode-pad', hiraganaNumbersEnabled);
+            }
+
+            const vw = window.innerWidth || document.documentElement.clientWidth || 360;
+            const vh = window.innerHeight || document.documentElement.clientHeight || 640;
+
+            const headerRect = headerEl ? headerEl.getBoundingClientRect() : { height: 44 };
+            const numRowRect = numRow ? numRow.getBoundingClientRect() : { height: hiraganaNumbersEnabled ? 58 : 52 };
+            const actionRect = actionEl ? actionEl.getBoundingClientRect() : { height: 36 };
+            const dockMeasuredH = dockEl.getBoundingClientRect().height;
+
+            const minPadH = (hiraganaNumbersEnabled ? 58 : 52) + 36 + 18;
+            const actualDockH = Math.max(minPadH, dockMeasuredH || (numRowRect.height + actionRect.height + 18));
+            const verticalSafetyMargin = 28;
+
+            const availH = Math.max(190, vh - headerRect.height - actualDockH - verticalSafetyMargin);
+            const availW = Math.max(260, vw - 20);
+            const boardPx = Math.max(210, Math.min(availW, availH, 500));
+
+            boardEl.style.width = `${boardPx}px`;
+            boardEl.style.height = `${boardPx}px`;
+            columnEl.style.width = `${Math.max(270, boardPx)}px`;
+            dockEl.style.width = `${Math.max(270, boardPx)}px`;
+
+            // Scale cell font sizes smoothly in proportion to actual cell pixel width
+            const cellPx = boardPx / currentSize;
+            boardEl.style.setProperty('--cell-font-size', `${Math.max(9.5, Math.floor(cellPx * 0.48))}px`);
+            boardEl.style.setProperty('--cell-main-kana-size', `${Math.max(7, Math.floor(cellPx * 0.29))}px`);
+            boardEl.style.setProperty('--cell-sub-kana-size', `${Math.max(5, Math.floor(cellPx * 0.16))}px`);
+            boardEl.style.setProperty('--cell-romaji-size', `${Math.max(5, Math.floor(cellPx * 0.13))}px`);
+        }
+
+        function countRemainingForNumber(val) {
+            let placed = 0;
+            for (let r = 0; r < currentSize; r++) {
+                for (let c = 0; c < currentSize; c++) {
+                    if (playerGrid[r] && playerGrid[r][c] === val) placed++;
+                }
+            }
+            return Math.max(0, currentSize - placed);
+        }
+
+        function startNewGame() {
+            currentSize = VALID_SIZES.includes(Number(currentSize)) ? Number(currentSize) : 14;
+            const maxM = getMaxMissingForSize(currentSize);
+            missingCount = Math.max(1, Math.min(maxM, Math.round(missingCount)));
+            pendingSize = currentSize;
+            pendingMissingCount = missingCount;
+            pendingPreset = detectPresetFromCount(currentSize, missingCount);
+
+            const { solution, puzzle } = generatePuzzle(currentSize, missingCount);
+            solutionGrid = solution;
+            playerGrid = puzzle.map(row => [...row]);
+            fixedMask = puzzle.map(row => row.map(val => val !== 0));
+            hasActiveGame = true;
+
+            selectedCell = null;
+            conflictCells = [];
+            hintState = null;
+            completedUnits.clear();
+
+            recordCompletedUnits(false);
+
+            outer: for (let r = 0; r < currentSize; r++) {
+                for (let c = 0; c < currentSize; c++) {
+                    if (playerGrid[r][c] === 0) {
+                        selectedCell = { r, c };
+                        break outer;
+                    }
+                }
+            }
+
+            updateHelperMessage(
+                `Select an empty square and press <strong>1–${currentSize}</strong> below.`
+            );
+
+            renderNumpad();
+            renderBoard();
+            resizeBoard();
+            requestAnimationFrame(resizeBoard);
+        }
+
+        function getFormattedNumberContent(pal, isInsideStone) {
+            if (!hiraganaNumbersEnabled) {
+                if (displayMode === 'colors') return '';
+                return `<span>${pal.num}</span>`;
+            }
+
+            const mainSize = `font-size: var(--cell-main-kana-size, 0.92rem); line-height: 1.02;`;
+            const subSize = `font-size: var(--cell-sub-kana-size, 0.62rem); line-height: 1.04;`;
+            const romajiSize = `font-size: var(--cell-romaji-size, 0.52rem); line-height: 1;`;
+
+            const fmt = normalizeKanaFormat(hiraganaNumberMode);
+            if (fmt === 'hira_romaji') {
+                return `
+                    <span class="flex flex-col items-center justify-center text-center pointer-events-none leading-none">
+                        <span class="font-serif-jp font-bold" style="${mainSize}">${pal.hiragana}</span>
+                        <span class="font-semibold tracking-tight opacity-90" style="${subSize}">${pal.romaji}</span>
+                    </span>
+                `;
+            } else if (fmt === 'kanji_hira_romaji') {
+                return `
+                    <span class="flex flex-col items-center justify-center text-center pointer-events-none leading-none">
+                        <span class="font-serif-jp font-bold" style="${mainSize}">${pal.kanji}</span>
+                        <span class="font-serif-jp font-semibold opacity-95" style="${subSize}">${pal.hiragana}</span>
+                        <span class="font-medium opacity-80" style="${romajiSize}">${pal.romaji}</span>
+                    </span>
+                `;
+            } else {
+                // Default 'num_hira_romaji': Number + Hiragana + Romaji
+                return `
+                    <span class="flex flex-col items-center justify-center text-center pointer-events-none leading-none">
+                        <span class="font-serif-jp font-bold" style="${mainSize}">${pal.num}</span>
+                        <span class="font-serif-jp font-semibold opacity-95" style="${subSize}">${pal.hiragana}</span>
+                        <span class="font-medium opacity-80" style="${romajiSize}">${pal.romaji}</span>
+                    </span>
+                `;
+            }
+        }
+
+        function getCellInnerHTML(val, isFixed) {
+            if (val === 0) return '';
+            const pal = NIPPON_PALETTE[val] || NIPPON_PALETTE[1];
+            const fontStyle = `font-size: var(--cell-font-size, 1.25rem);`;
+            const playerMarker = !isFixed ? '<span class="player-mark"></span>' : '';
+
+            if (displayMode === 'both') {
+                const stoneSizeStyle = hiraganaNumbersEnabled ? 'width: 88%; height: 88%;' : '';
+                return `
+                    <div class="go-stone" style="background-color: ${pal.bg}; color: ${pal.text}; ${stoneSizeStyle} ${hiraganaNumbersEnabled ? '' : fontStyle}">
+                        ${getFormattedNumberContent(pal, true)}
+                    </div>
+                    ${playerMarker}
+                `;
+            } else if (displayMode === 'numbers') {
+                const inkColor = isFixed ? 'var(--frame-dark)' : 'var(--accent-secondary)';
+                if (hiraganaNumbersEnabled) {
+                    return `
+                        <div class="z-10 pointer-events-none flex items-center justify-center w-full h-full" style="color: ${inkColor};">
+                            ${getFormattedNumberContent(pal, false)}
+                        </div>
+                        ${playerMarker}
+                    `;
+                }
+                return `
+                    <span class="font-serif-jp font-bold z-10 pointer-events-none" style="color: ${inkColor}; ${fontStyle}">
+                        ${pal.num}
+                    </span>
+                    ${playerMarker}
+                `;
+            } else {
+                // Colors Only ('colors') — if Hiragana & Text is explicitly enabled, overlay Hiragana + Romaji inside the color stone
+                if (hiraganaNumbersEnabled) {
+                    return `
+                        <div class="go-stone" style="background-color: ${pal.bg}; color: ${pal.text}; width: 88%; height: 88%;">
+                            ${getFormattedNumberContent(pal, true)}
+                        </div>
+                        ${playerMarker}
+                    `;
+                }
+                return `
+                    <div class="go-stone" style="background-color: ${pal.bg};"></div>
+                    ${playerMarker}
+                `;
+            }
+        }
+
+        function renderBoard() {
+            const boardEl = document.getElementById('sudoku-board');
+            if (!boardEl) return;
+            boardEl.innerHTML = '';
+            boardEl.style.gridTemplateColumns = `repeat(${currentSize}, minmax(0, 1fr))`;
+            boardEl.style.gridTemplateRows = `repeat(${currentSize}, minmax(0, 1fr))`;
+
+            const cfg = GRID_CONFIGS[currentSize];
+            const selectedVal = selectedCell
+                ? playerGrid[selectedCell.r][selectedCell.c]
+                : 0;
+
+            for (let r = 0; r < currentSize; r++) {
+                for (let c = 0; c < currentSize; c++) {
+                    const cellEl = document.createElement('div');
+                    const val = playerGrid[r][c];
+                    const isFixed = fixedMask[r][c];
+
+                    let tintParity = 0;
+                    if (cfg.hasBoxes) {
+                        const boxRow = Math.floor(r / cfg.boxRows);
+                        const boxCol = Math.floor(c / cfg.boxCols);
+                        tintParity = (boxRow + boxCol) % 2;
+                    } else {
+                        tintParity = (r + c) % 2;
+                    }
+
+                    cellEl.className = `sudoku-cell cell-tint-${tintParity}`;
+                    cellEl.id = `cell-${r}-${c}`;
+                    cellEl.dataset.r = r;
+                    cellEl.dataset.c = c;
+
+                    if (cfg.hasBoxes && (c + 1) % cfg.boxCols === 0 && c < currentSize - 1) {
+                        cellEl.classList.add('thick-right');
+                    }
+                    if (c === currentSize - 1) {
+                        cellEl.classList.add('no-right');
+                    }
+                    if (cfg.hasBoxes && (r + 1) % cfg.boxRows === 0 && r < currentSize - 1) {
+                        cellEl.classList.add('thick-bottom');
+                    }
+                    if (r === currentSize - 1) {
+                        cellEl.classList.add('no-bottom');
+                    }
+
+                    const boxIdx = getBoxIndex(r, c, currentSize);
+                    if (selectedCell) {
+                        const sameRow = selectedCell.r === r;
+                        const sameCol = selectedCell.c === c;
+                        const sameBox = cfg.hasBoxes && getBoxIndex(selectedCell.r, selectedCell.c, currentSize) === boxIdx;
+                        if (sameRow || sameCol || sameBox) {
+                            cellEl.classList.add('cell-related');
+                        }
+                    }
+
+                    if (selectedVal !== 0 && val === selectedVal) {
+                        cellEl.classList.add('cell-same-value');
+                    }
+
+                    if (selectedCell && selectedCell.r === r && selectedCell.c === c) {
+                        cellEl.classList.add('cell-selected');
+                    }
+
+                    if (hintState) {
+                        if (hintState.group.some(g => g.r === r && g.c === c)) {
+                            cellEl.classList.add('cell-hint-group');
+                        }
+                        if (hintState.target.r === r && hintState.target.c === c) {
+                            cellEl.classList.add('cell-hint-target');
+                        }
+                    }
+
+                    if (conflictCells.some(cf => cf.r === r && cf.c === c)) {
+                        cellEl.classList.add('cell-conflict');
+                    }
+
+                    cellEl.innerHTML = getCellInnerHTML(val, isFixed);
+                    cellEl.onclick = () => onBoardCellClick(r, c);
+
+                    boardEl.appendChild(cellEl);
+                }
+            }
+        }
+
+        function renderNumpad() {
+            const numRow = document.getElementById('numpad-grid');
+            const toolRow = document.getElementById('tool-pad-row');
+            if (!numRow || !toolRow) return;
+            numRow.innerHTML = '';
+            toolRow.innerHTML = '';
+
+            numRow.classList.toggle('kana-mode-pad', hiraganaNumbersEnabled);
+
+            // Single horizontal row of 1..N tokens matching the board width
+            numRow.style.gridTemplateColumns = `repeat(${currentSize}, minmax(0, 1fr))`;
+            numRow.style.gap = currentSize >= 13 ? '2px' : (currentSize >= 11 ? '3px' : (currentSize >= 9 ? '4px' : '6px'));
+
+            const stoneSize = currentSize <= 6
+                ? 'w-8 h-8 sm:w-9 sm:h-9 text-sm sm:text-base'
+                : (currentSize <= 9
+                    ? 'w-6 h-6 sm:w-7 sm:h-7 text-xs sm:text-sm'
+                    : (currentSize <= 11 ? 'w-5 h-5 sm:w-6 sm:h-6 text-[10px] sm:text-xs' : 'w-4 h-4 sm:w-5 sm:h-5 text-[8.5px] sm:text-[10.5px]'));
+            const numFont = currentSize <= 6
+                ? 'text-lg sm:text-xl'
+                : (currentSize <= 8
+                    ? 'text-base sm:text-lg'
+                    : (currentSize <= 10 ? 'text-sm sm:text-base' : (currentSize <= 12 ? 'text-xs sm:text-sm' : 'text-[10px] sm:text-xs')));
+
+            const kanaMainText = currentSize <= 6 ? 'text-xs sm:text-sm' : (currentSize <= 9 ? 'text-[10px] sm:text-xs' : 'text-[7.5px] sm:text-[9px]');
+            const kanaSubText = currentSize <= 6 ? 'text-[9px] sm:text-[10px]' : (currentSize <= 9 ? 'text-[8px] sm:text-[9px]' : 'text-[5.5px] sm:text-[6.5px]');
+            const kanaRomajiText = currentSize <= 6 ? 'text-[8px] sm:text-[9px]' : 'text-[5px] sm:text-[6px]';
+
+            for (let v = 1; v <= currentSize; v++) {
+                const pal = NIPPON_PALETTE[v];
+                const remaining = countRemainingForNumber(v);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.dataset.padVal = v;
+                btn.className = `pad-btn w-full ${remaining === 0 ? 'exhausted' : ''}`;
+                btn.title = `Click to input ${pal.num} (${pal.hiragana} · ${pal.romaji}) • ${pal.jpName} (${pal.enName})`;
+
+                const badgeHTML = remaining > 0
+                    ? `<span class="pad-count-badge">${remaining}</span>`
+                    : `<span class="pad-count-badge">✓</span>`;
+
+                if (hiraganaNumbersEnabled) {
+                    const fmt = normalizeKanaFormat(hiraganaNumberMode);
+                    const topSymbol = fmt === 'kanji_hira_romaji'
+                        ? pal.kanji
+                        : (fmt === 'hira_romaji' ? pal.hiragana : pal.num);
+                    const midReading = fmt === 'hira_romaji' ? pal.romaji : pal.hiragana;
+                    const bottomReading = fmt === 'hira_romaji' ? '' : pal.romaji;
+
+                    if (displayMode === 'both' || displayMode === 'colors') {
+                        btn.innerHTML = `
+                            ${badgeHTML}
+                            <div class="w-full h-11 sm:h-12 rounded-xl flex flex-col items-center justify-center leading-none shadow-sm border border-white/80 pointer-events-none px-0.5"
+                                 style="background-color: ${pal.bg}; color: ${pal.text};">
+                                <span class="font-serif-jp font-bold ${kanaMainText} leading-none">${topSymbol}</span>
+                                <span class="font-serif-jp font-semibold ${kanaSubText} leading-tight mt-0.5 truncate max-w-full">${midReading}</span>
+                                ${bottomReading ? `<span class="font-medium ${kanaRomajiText} leading-none opacity-90 truncate max-w-full">${bottomReading}</span>` : ''}
+                            </div>
+                        `;
+                    } else {
+                        btn.innerHTML = `
+                            ${badgeHTML}
+                            <div class="flex flex-col items-center justify-center leading-none pointer-events-none w-full px-0.5" style="color: var(--frame-dark);">
+                                <span class="font-serif-jp font-bold ${kanaMainText} leading-none">${topSymbol}</span>
+                                <span class="font-serif-jp font-semibold ${kanaSubText} leading-tight mt-0.5 truncate max-w-full" style="color: var(--accent-secondary);">${midReading}</span>
+                                ${bottomReading ? `<span class="font-medium ${kanaRomajiText} leading-none truncate max-w-full" style="color: var(--text-muted);">${bottomReading}</span>` : ''}
+                            </div>
+                        `;
+                    }
+                } else if (displayMode === 'both') {
+                    btn.innerHTML = `
+                        ${badgeHTML}
+                        <div class="${stoneSize} rounded-full flex items-center justify-center font-bold shadow-sm border border-white/80 pointer-events-none"
+                             style="background-color: ${pal.bg}; color: ${pal.text};">
+                            ${pal.num}
+                        </div>
+                    `;
+                } else if (displayMode === 'numbers') {
+                    btn.innerHTML = `
+                        ${badgeHTML}
+                        <span class="font-serif-jp font-bold ${numFont} pointer-events-none" style="color: var(--frame-dark);">
+                            ${pal.num}
+                        </span>
+                    `;
+                } else {
+                    btn.innerHTML = `
+                        ${badgeHTML}
+                        <div class="${stoneSize} rounded-full shadow-sm border border-white/80 pointer-events-none"
+                             style="background-color: ${pal.bg};"></div>
+                    `;
+                }
+
+                attachPadTokenPointerEvents(btn, v);
+                numRow.appendChild(btn);
+            }
+
+            // Erase Token Button (消) — One-Shot Click (or Drag-and-Drop)
+            const eraseBtn = document.createElement('button');
+            eraseBtn.type = 'button';
+            eraseBtn.dataset.padVal = 0;
+            eraseBtn.title = 'Click to clear the selected square';
+            eraseBtn.className = `wa-btn h-9 px-2.5 sm:px-3 rounded-xl border flex items-center gap-1`;
+            eraseBtn.style.backgroundColor = 'var(--surface-solid)';
+            eraseBtn.style.borderColor = 'var(--frame-border)';
+            eraseBtn.style.color = 'var(--text-main)';
+            eraseBtn.innerHTML = `
+                <span class="font-serif-jp text-xs sm:text-sm font-bold pointer-events-none">消</span>
+                <span class="text-[10px] sm:text-xs font-semibold pointer-events-none" style="color: var(--text-muted);">Erase</span>
+            `;
+            attachPadTokenPointerEvents(eraseBtn, 0);
+            toolRow.appendChild(eraseBtn);
+
+            // Zen Hint Button (導)
+            const hintBtn = document.createElement('button');
+            hintBtn.type = 'button';
+            hintBtn.onclick = () => useSmartHint();
+            hintBtn.title = 'Request a gentle Zen Hint';
+            hintBtn.className = `wa-btn h-9 px-2.5 sm:px-3 rounded-xl border flex items-center gap-1`;
+            hintBtn.style.backgroundColor = 'var(--surface-solid)';
+            hintBtn.style.borderColor = 'var(--frame-border)';
+            hintBtn.style.color = 'var(--text-main)';
+            hintBtn.innerHTML = `
+                <span class="font-serif-jp text-xs sm:text-sm font-bold" style="color: var(--accent-primary);">導</span>
+                <span class="text-[10px] sm:text-xs font-semibold" style="color: var(--text-muted);">Hint</span>
+            `;
+            toolRow.appendChild(hintBtn);
+
+            // Quick New Puzzle Button (新)
+            const newBtn = document.createElement('button');
+            newBtn.type = 'button';
+            newBtn.onclick = () => quickNewPuzzle();
+            newBtn.title = 'Start a fresh puzzle with current settings';
+            newBtn.className = `wa-btn h-9 px-2.5 sm:px-3 rounded-xl border flex items-center gap-1`;
+            newBtn.style.backgroundColor = 'var(--surface-solid)';
+            newBtn.style.borderColor = 'var(--frame-border)';
+            newBtn.style.color = 'var(--text-main)';
+            newBtn.innerHTML = `
+                <span class="font-serif-jp text-xs sm:text-sm font-bold" style="color: var(--accent-secondary);">新</span>
+                <span class="text-[10px] sm:text-xs font-semibold" style="color: var(--text-muted);">New</span>
+            `;
+            toolRow.appendChild(newBtn);
+        }
+
+        /* =========================================================================
+           7. CELL SELECTION & ONE-SHOT NUMBER INPUT ENGINE
+           ========================================================================= */
+        function formatPieceLabel(val) {
+            if (val === 0) return 'Erase (消)';
+            const pal = NIPPON_PALETTE[val] || NIPPON_PALETTE[1];
+            if (hiraganaNumbersEnabled) {
+                const fmt = normalizeKanaFormat(hiraganaNumberMode);
+                if (fmt === 'kanji_hira_romaji') return `${pal.kanji} (${pal.hiragana} · ${pal.romaji})`;
+                return `${pal.num} (${pal.hiragana} · ${pal.romaji})`;
+            }
+            if (displayMode === 'colors') return `${pal.enName} (${pal.jpName})`;
+            if (displayMode === 'numbers') return `${pal.num}`;
+            return `${pal.num} (${pal.enName})`;
+        }
+
+        // One-Shot Pad Click Handler: Inputs the pressed number once into the currently selected editable cell
+        function onPadTokenClick(val) {
+            if (selectedCell && !fixedMask[selectedCell.r][selectedCell.c]) {
+                placeValueInCell(selectedCell.r, selectedCell.c, val, false);
+                return;
+            }
+
+            playSound('oops');
+            updateHelperMessage('Select an empty square on the board first.');
+        }
+
+        // Board Cell Click Handler: Simply selects the clicked square on the board
+        function onBoardCellClick(r, c) {
+            selectCell(r, c);
+        }
+
+        function selectCell(r, c) {
+            playSound('tap');
+            selectedCell = { r, c };
+            conflictCells = [];
+
+            if (hintState && (hintState.target.r !== r || hintState.target.c !== c)) {
+                hintState = null;
+            }
+
+            const val = playerGrid[r][c];
+            if (fixedMask[r][c]) {
+                updateHelperMessage(`Fixed stone <strong>${formatPieceLabel(val)}</strong>. Select an empty square to place a number.`);
+            } else if (val === 0) {
+                const singleReason = findSingleMissingReason(r, c);
+                if (singleReason) {
+                    updateHelperMessage(`Only 1 stone missing in this <strong>${singleReason.unitName}</strong> — press a number below!`);
+                } else {
+                    updateHelperMessage(`Square selected — press a number below to input it.`);
+                }
+            } else {
+                updateHelperMessage(`Stone <strong>${formatPieceLabel(val)}</strong> selected — press Erase (消) or another number.`);
+            }
+
+            renderBoard();
+        }
+
+        // Pointer Events for Pad Tokens (Momentary Click + Optional Drag-and-Drop)
+        function attachPadTokenPointerEvents(btn, val) {
+            btn.addEventListener('pointerdown', (e) => {
+                if (e.button !== undefined && e.button !== 0) return;
+                e.preventDefault();
+                try {
+                    btn.setPointerCapture(e.pointerId);
+                } catch (err) {}
+
+                dragState.pointerId = e.pointerId;
+                dragState.val = val;
+                dragState.startX = e.clientX;
+                dragState.startY = e.clientY;
+                dragState.isDragging = false;
+                dragState.hoverCell = null;
+            });
+
+            btn.addEventListener('pointermove', (e) => {
+                if (dragState.pointerId !== e.pointerId) return;
+                const dx = e.clientX - dragState.startX;
+                const dy = e.clientY - dragState.startY;
+
+                if (!dragState.isDragging && Math.hypot(dx, dy) > 7) {
+                    dragState.isDragging = true;
+                    showDragGhost(dragState.val, e.clientX, e.clientY);
+                    playSound('tap');
+                }
+
+                if (dragState.isDragging) {
+                    moveDragGhost(e.clientX, e.clientY);
+                    updateDragHoverTarget(e.clientX, e.clientY);
+                }
+            });
+
+            const finishPointer = (e, cancelled = false) => {
+                if (dragState.pointerId !== e.pointerId) return;
+                const wasDragging = dragState.isDragging;
+                const dropTarget = dragState.hoverCell;
+                const droppedVal = dragState.val;
+
+                clearDragHoverHighlight();
+                hideDragGhost();
+
+                dragState.pointerId = null;
+                dragState.isDragging = false;
+                dragState.hoverCell = null;
+
+                if (cancelled) return;
+
+                if (wasDragging) {
+                    if (dropTarget) {
+                        placeValueInCell(dropTarget.r, dropTarget.c, droppedVal, true);
+                    }
+                } else {
+                    onPadTokenClick(droppedVal);
+                }
+            };
+
+            btn.addEventListener('pointerup', (e) => finishPointer(e, false));
+            btn.addEventListener('pointercancel', (e) => finishPointer(e, true));
+        }
+
+        function showDragGhost(val, x, y) {
+            const ghost = document.getElementById('drag-ghost');
+            if (!ghost) return;
+
+            if (val === 0) {
+                ghost.innerHTML = `<span class="font-serif-jp font-bold text-lg" style="color: var(--text-main);">消</span>`;
+            } else {
+                const pal = NIPPON_PALETTE[val] || NIPPON_PALETTE[1];
+                if (hiraganaNumbersEnabled) {
+                    const fmt = normalizeKanaFormat(hiraganaNumberMode);
+                    const topSym = fmt === 'kanji_hira_romaji' ? pal.kanji : pal.num;
+                    if (displayMode === 'both' || displayMode === 'colors') {
+                        ghost.innerHTML = `
+                            <div class="w-11 h-11 rounded-full flex flex-col items-center justify-center leading-none shadow-sm border border-white/80"
+                                 style="background-color: ${pal.bg}; color: ${pal.text};">
+                                <span class="font-serif-jp font-bold text-xs leading-none">${topSym}</span>
+                                <span class="font-serif-jp font-semibold text-[9px] leading-tight">${pal.hiragana}</span>
+                                <span class="text-[8px] leading-none opacity-90">${pal.romaji}</span>
+                            </div>
+                        `;
+                    } else {
+                        ghost.innerHTML = `
+                            <div class="flex flex-col items-center justify-center leading-none" style="color: var(--frame-dark);">
+                                <span class="font-serif-jp font-bold text-sm leading-none">${topSym}</span>
+                                <span class="font-serif-jp font-semibold text-[10px] leading-tight" style="color: var(--accent-secondary);">${pal.hiragana}</span>
+                                <span class="text-[8px] leading-none" style="color: var(--text-muted);">${pal.romaji}</span>
+                            </div>
+                        `;
+                    }
+                } else if (displayMode === 'both') {
+                    ghost.innerHTML = `
+                        <div class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg shadow-sm border border-white/80"
+                             style="background-color: ${pal.bg}; color: ${pal.text};">
+                            ${pal.num}
+                        </div>
+                    `;
+                } else if (displayMode === 'numbers') {
+                    ghost.innerHTML = `
+                        <span class="font-serif-jp font-bold text-2xl" style="color: var(--frame-dark);">
+                            ${pal.num}
+                        </span>
+                    `;
+                } else {
+                    ghost.innerHTML = `
+                        <div class="w-10 h-10 rounded-full shadow-sm border border-white/80"
+                             style="background-color: ${pal.bg};"></div>
+                    `;
+                }
+            }
+
+            ghost.style.display = 'flex';
+            moveDragGhost(x, y);
+        }
+
+        function moveDragGhost(x, y) {
+            const ghost = document.getElementById('drag-ghost');
+            if (!ghost) return;
+            ghost.style.transform = `translate3d(${x}px, ${y - 18}px, 0) scale(1.08)`;
+        }
+
+        function hideDragGhost() {
+            const ghost = document.getElementById('drag-ghost');
+            if (ghost) ghost.style.display = 'none';
+        }
+
+        function clearDragHoverHighlight() {
+            document.querySelectorAll('.cell-drop-target').forEach(el => {
+                el.classList.remove('cell-drop-target');
+            });
+        }
+
+        function updateDragHoverTarget(clientX, clientY) {
+            clearDragHoverHighlight();
+            dragState.hoverCell = null;
+
+            const el = document.elementFromPoint(clientX, clientY);
+            if (!el) return;
+            const cellEl = el.closest('.sudoku-cell');
+            if (!cellEl) return;
+
+            const r = parseInt(cellEl.dataset.r, 10);
+            const c = parseInt(cellEl.dataset.c, 10);
+            if (isNaN(r) || isNaN(c)) return;
+
+            if (!fixedMask[r][c]) {
+                cellEl.classList.add('cell-drop-target');
+                dragState.hoverCell = { r, c };
+            }
+        }
+
+        function findConflictsForCell(r, c, val) {
+            if (val === 0) return [];
+            const conflicts = [];
+            const cfg = GRID_CONFIGS[currentSize];
+
+            for (let col = 0; col < currentSize; col++) {
+                if (col !== c && playerGrid[r][col] === val) conflicts.push({ r, c: col });
+            }
+            for (let row = 0; row < currentSize; row++) {
+                if (row !== r && playerGrid[row][c] === val) conflicts.push({ r: row, c });
+            }
+            if (cfg.hasBoxes) {
+                const boxCells = getBoxCells(getBoxIndex(r, c, currentSize), currentSize);
+                for (const cell of boxCells) {
+                    if ((cell.r !== r || cell.c !== c) && playerGrid[cell.r][cell.c] === val) {
+                        conflicts.push(cell);
+                    }
+                }
+            }
+            return conflicts;
+        }
+
+        function placeValueInCell(r, c, val, fromDrag = false) {
+            selectedCell = { r, c };
+
+            if (fixedMask[r][c]) {
+                updateHelperMessage('This starting stone is fixed. Choose an empty square.');
+                playSound('oops');
+                renderBoard();
+                return;
+            }
+
+            conflictCells = [];
+            hintState = null;
+
+            if (val === 0) {
+                if (playerGrid[r][c] !== 0) {
+                    playerGrid[r][c] = 0;
+                    playSound('erase');
+                    updateHelperMessage('Square cleared.');
+                } else {
+                    playSound('tap');
+                }
+                renderNumpad();
+                renderBoard();
+                return;
+            }
+
+            if (val > currentSize) return;
+
+            const duplicates = findConflictsForCell(r, c, val);
+            playerGrid[r][c] = val;
+            const pieceLabel = formatPieceLabel(val);
+
+            if (duplicates.length > 0) {
+                conflictCells = [{ r, c }, ...duplicates];
+                playSound('oops');
+                updateHelperMessage(`Already a <strong>${pieceLabel}</strong> in that row, column, or box.`);
+                renderNumpad();
+                renderBoard();
+                return;
+            }
+
+            playSound('place', val);
+            const newlyCompleted = recordCompletedUnits(true);
+
+            renderNumpad();
+            renderBoard();
+
+            const placedEl = document.getElementById(`cell-${r}-${c}`);
+            if (placedEl) placedEl.classList.add('cell-pop');
+
+            if (newlyCompleted.length > 0) {
+                playSound('unit');
+                animateCompletedCells(newlyCompleted);
+                spawnMiniCelebration();
+                updateHelperMessage(`Harmony! Completed a full group of ${currentSize}.`);
+            } else {
+                updateHelperMessage(`<strong>${pieceLabel}</strong> placed in balance.`);
+            }
+
+            if (isPuzzleSolved()) {
+                setTimeout(() => triggerWinCelebration(), 320);
+            } else if (!fromDrag) {
+                setTimeout(() => {
+                    if (selectedCell && selectedCell.r === r && selectedCell.c === c && playerGrid[r][c] !== 0) {
+                        autoAdvanceToNextEmpty(r, c);
+                    }
+                }, 260);
+            }
+        }
+
+        function handleInput(val) {
+            if (selectedCell && !fixedMask[selectedCell.r][selectedCell.c]) {
+                placeValueInCell(selectedCell.r, selectedCell.c, val, false);
+            } else {
+                onPadTokenClick(val);
+            }
+        }
+
+        function autoAdvanceToNextEmpty(currR, currC) {
+            const total = currentSize * currentSize;
+            for (let offset = 1; offset <= total; offset++) {
+                const idx = (currR * currentSize + currC + offset) % total;
+                const nr = Math.floor(idx / currentSize);
+                const nc = idx % currentSize;
+                if (playerGrid[nr][nc] === 0) {
+                    selectedCell = { r: nr, c: nc };
+                    renderBoard();
+                    return;
+                }
+            }
+        }
+
+        function findSingleMissingReason(r, c) {
+            const cfg = GRID_CONFIGS[currentSize];
+
+            if (cfg.hasBoxes) {
+                const boxCells = getBoxCells(getBoxIndex(r, c, currentSize), currentSize);
+                const filled = boxCells.filter(cell => (cell.r !== r || cell.c !== c) && playerGrid[cell.r][cell.c] !== 0);
+                if (filled.length === currentSize - 1) return { unitName: 'box', group: boxCells };
+            }
+
+            const rowCells = Array.from({ length: currentSize }, (_, col) => ({ r, c: col }));
+            if (rowCells.filter(cell => cell.c !== c && playerGrid[cell.r][cell.c] !== 0).length === currentSize - 1) {
+                return { unitName: 'row', group: rowCells };
+            }
+
+            const colCells = Array.from({ length: currentSize }, (_, row) => ({ r: row, c }));
+            if (colCells.filter(cell => cell.r !== r && playerGrid[cell.r][cell.c] !== 0).length === currentSize - 1) {
+                return { unitName: 'column', group: colCells };
+            }
+
+            return null;
+        }
+
+        function useSmartHint() {
+            playSound('hint');
+            conflictCells = [];
+
+            for (let r = 0; r < currentSize; r++) {
+                for (let c = 0; c < currentSize; c++) {
+                    if (!fixedMask[r][c] && playerGrid[r][c] !== 0 && playerGrid[r][c] !== solutionGrid[r][c]) {
+                        selectedCell = { r, c };
+                        conflictCells = [{ r, c }];
+                        updateHelperMessage('Zen Hint: Clear the highlighted square and try another stone.');
+                        renderBoard();
+                        return;
+                    }
+                }
+            }
+
+            for (let r = 0; r < currentSize; r++) {
+                for (let c = 0; c < currentSize; c++) {
+                    if (playerGrid[r][c] === 0) {
+                        const reason = findSingleMissingReason(r, c);
+                        if (reason) {
+                            const ans = solutionGrid[r][c];
+                            selectedCell = { r, c };
+                            hintState = { target: { r, c }, group: reason.group, val: ans };
+                            updateHelperMessage(`Zen Hint: Look at this ${reason.unitName} — only <strong>${formatPieceLabel(ans)}</strong> is missing!`);
+                            renderBoard();
+                            return;
+                        }
+                    }
+                }
+            }
+
+            let target = (selectedCell && playerGrid[selectedCell.r][selectedCell.c] === 0) ? selectedCell : null;
+            if (!target) {
+                outer: for (let r = 0; r < currentSize; r++) {
+                    for (let c = 0; c < currentSize; c++) {
+                        if (playerGrid[r][c] === 0) {
+                            target = { r, c };
+                            break outer;
+                        }
+                    }
+                }
+            }
+
+            if (target) {
+                const ans = solutionGrid[target.r][target.c];
+                selectedCell = target;
+                const group = GRID_CONFIGS[currentSize].hasBoxes
+                    ? getBoxCells(getBoxIndex(target.r, target.c, currentSize), currentSize)
+                    : Array.from({ length: currentSize }, (_, col) => ({ r: target.r, c: col }));
+                hintState = { target, group, val: ans };
+                updateHelperMessage(`Zen Hint: The pulsing square needs <strong>${formatPieceLabel(ans)}</strong>.`);
+                renderBoard();
+            }
+        }
+
+        function checkBoardNow() {
+            conflictCells = [];
+            hintState = null;
+
+            for (let r = 0; r < currentSize; r++) {
+                for (let c = 0; c < currentSize; c++) {
+                    const val = playerGrid[r][c];
+                    if (val !== 0 && !fixedMask[r][c]) {
+                        const dups = findConflictsForCell(r, c, val);
+                        if (dups.length > 0 || val !== solutionGrid[r][c]) {
+                            conflictCells.push({ r, c }, ...dups);
+                        }
+                    }
+                }
+            }
+
+            if (conflictCells.length > 0) {
+                playSound('oops');
+                selectedCell = conflictCells[0];
+                updateHelperMessage('A stone in the highlighted square is out of harmony.');
+            } else if (isPuzzleSolved()) {
+                triggerWinCelebration();
+            } else {
+                playSound('place', 5);
+                updateHelperMessage('Every stone placed so far is in complete harmony!');
+            }
+            renderBoard();
+        }
+
+        /* =========================================================================
+           8. COMPLETION & AMBIENT JAPANESE NATURE CANVAS
+           ========================================================================= */
+        function isUnitCompleteAndValid(cells) {
+            const seen = new Set();
+            for (const { r, c } of cells) {
+                const v = playerGrid[r][c];
+                if (v < 1 || v > currentSize || seen.has(v)) return false;
+                seen.add(v);
+            }
+            return seen.size === currentSize;
+        }
+
+        function recordCompletedUnits(collectNew = true) {
+            const newlyCompleted = [];
+            const cfg = GRID_CONFIGS[currentSize];
+
+            for (let r = 0; r < currentSize; r++) {
+                const key = `row-${r}`;
+                const cells = Array.from({ length: currentSize }, (_, c) => ({ r, c }));
+                if (isUnitCompleteAndValid(cells)) {
+                    if (!completedUnits.has(key)) {
+                        completedUnits.add(key);
+                        if (collectNew) newlyCompleted.push(...cells);
+                    }
+                } else {
+                    completedUnits.delete(key);
+                }
+            }
+
+            for (let c = 0; c < currentSize; c++) {
+                const key = `col-${c}`;
+                const cells = Array.from({ length: currentSize }, (_, r) => ({ r, c }));
+                if (isUnitCompleteAndValid(cells)) {
+                    if (!completedUnits.has(key)) {
+                        completedUnits.add(key);
+                        if (collectNew) newlyCompleted.push(...cells);
+                    }
+                } else {
+                    completedUnits.delete(key);
+                }
+            }
+
+            if (cfg.hasBoxes) {
+                for (let b = 0; b < currentSize; b++) {
+                    const key = `box-${b}`;
+                    const cells = getBoxCells(b, currentSize);
+                    if (isUnitCompleteAndValid(cells)) {
+                        if (!completedUnits.has(key)) {
+                            completedUnits.add(key);
+                            if (collectNew) newlyCompleted.push(...cells);
+                        }
+                    } else {
+                        completedUnits.delete(key);
+                    }
+                }
+            }
+
+            return newlyCompleted;
+        }
+
+        function animateCompletedCells(cells) {
+            cells.forEach(({ r, c }, idx) => {
+                const el = document.getElementById(`cell-${r}-${c}`);
+                if (el) setTimeout(() => el.classList.add('cell-celebrate'), idx * 28);
+            });
+        }
+
+        function isPuzzleSolved() {
+            for (let r = 0; r < currentSize; r++) {
+                for (let c = 0; c < currentSize; c++) {
+                    const val = playerGrid[r][c];
+                    if (val === 0) return false;
+                    if (findConflictsForCell(r, c, val).length > 0) return false;
+                }
+            }
+            return true;
+        }
+
+        function updateHelperMessage(html) {
+            const el = document.getElementById('helper-message');
+            if (el) el.innerHTML = html;
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            syncControlStyles();
+            saveSettings();
+            if (soundEnabled) playSound('tap');
+        }
+
+        function triggerWinCelebration() {
+            playSound('win');
+            spawnFullCelebration();
+            const meta = THEME_META[currentTheme] || THEME_META.ginkgo;
+            document.getElementById('win-summary-text').textContent =
+                `${meta.name} (${meta.jp}) • ${currentSize}×${currentSize} Grid (${missingCount} missing)`;
+
+            const quoteContainer = document.getElementById('win-quote-container');
+            if (quoteContainer) {
+                if (quotesEnabled) {
+                    const col = LITERARY_COLLECTIONS[quoteCollection] || LITERARY_COLLECTIONS.haiku;
+                    const randomIdx = Math.floor(Math.random() * col.quotes.length);
+                    renderVictoryQuoteCard(randomIdx);
+                    quoteContainer.classList.remove('hidden');
+                } else {
+                    quoteContainer.classList.add('hidden');
+                }
+            }
+
+            const modal = document.getElementById('win-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeWinModalAndPlayAgain(increaseMissing) {
+            playSound('tap');
+            const modal = document.getElementById('win-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+
+            if (increaseMissing) {
+                const maxM = getMaxMissingForSize(currentSize);
+                missingCount = Math.min(maxM, missingCount + 2);
+                pendingMissingCount = missingCount;
+                syncControlStyles();
+                saveSettings();
+            }
+            startNewGame();
+        }
+
+        window.addEventListener('keydown', (e) => {
+            const setupModal = document.getElementById('setup-modal');
+            if (setupModal && !setupModal.classList.contains('hidden')) {
+                if (e.key === 'Escape' && hasActiveGame) closeSetupModal();
+                return;
+            }
+            if (e.key >= '1' && e.key <= '9') {
+                const num = parseInt(e.key, 10);
+                if (num <= currentSize) handleInput(num);
+            } else if (e.key === '0' && currentSize >= 10) {
+                handleInput(10);
+            } else if ((e.key === '-' || e.key === 'e' || e.key === 'E') && currentSize >= 11) {
+                handleInput(11);
+            } else if ((e.key === '=' || e.key === '+') && currentSize >= 12) {
+                handleInput(12);
+            } else if ((e.key === ']' || e.key === 'q' || e.key === 'Q') && currentSize >= 13) {
+                handleInput(13);
+            } else if ((e.key === '\\' || e.key === 'w' || e.key === 'W') && currentSize >= 14) {
+                handleInput(14);
+            } else if (e.key === 'Backspace' || e.key === 'Delete') {
+                handleInput(0);
+            } else if (selectedCell && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+                e.preventDefault();
+                let { r, c } = selectedCell;
+                if (e.key === 'ArrowUp') r = (r + currentSize - 1) % currentSize;
+                if (e.key === 'ArrowDown') r = (r + 1) % currentSize;
+                if (e.key === 'ArrowLeft') c = (c + currentSize - 1) % currentSize;
+                if (e.key === 'ArrowRight') c = (c + 1) % currentSize;
+                selectCell(r, c);
+            }
+        });
+
+        /* =========================================================================
+           9. AMBIENT BACKGROUND & CELEBRATION PARTICLE CANVASES
+           ========================================================================= */
+        const ambientCanvas = document.getElementById('ambient-canvas');
+        const ambientCtx = ambientCanvas.getContext('2d');
+        const confettiCanvas = document.getElementById('confetti-canvas');
+        const confettiCtx = confettiCanvas.getContext('2d');
+
+        let ambientParticles = [];
+        let celebrationParticles = [];
+        let confettiAnimId = null;
+
+        function resizeCanvases() {
+            ambientCanvas.width = window.innerWidth || 800;
+            ambientCanvas.height = window.innerHeight || 600;
+            confettiCanvas.width = window.innerWidth || 800;
+            confettiCanvas.height = window.innerHeight || 600;
+            resizeBoard();
+        }
+        window.addEventListener('resize', resizeCanvases);
+        resizeCanvases();
+
+        function initAmbientNatureParticles() {
+            const meta = THEME_META[currentTheme] || THEME_META.ginkgo;
+            const colors = meta.particleColors;
+            ambientParticles = Array.from({ length: 14 }, () => ({
+                x: Math.random() * ambientCanvas.width,
+                y: Math.random() * ambientCanvas.height,
+                vx: (Math.random() - 0.35) * 0.35,
+                vy: Math.random() * 0.38 + 0.18,
+                size: Math.random() * 6 + 6,
+                rot: Math.random() * Math.PI * 2,
+                vRot: (Math.random() - 0.5) * 0.012,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                alpha: Math.random() * 0.25 + 0.12
+            }));
+        }
+
+        function drawThemeShape(ctx, size, themeKey) {
+            ctx.beginPath();
+            if (themeKey === 'ginkgo') {
+                ctx.moveTo(0, size * 0.6);
+                ctx.quadraticCurveTo(-size * 0.9, -size * 0.2, -size * 0.5, -size * 0.7);
+                ctx.quadraticCurveTo(0, -size * 0.4, size * 0.5, -size * 0.7);
+                ctx.quadraticCurveTo(size * 0.9, -size * 0.2, 0, size * 0.6);
+            } else if (themeKey === 'sakura') {
+                ctx.moveTo(0, size * 0.6);
+                ctx.bezierCurveTo(-size * 0.7, size * 0.1, -size * 0.6, -size * 0.7, -size * 0.15, -size * 0.5);
+                ctx.lineTo(0, -size * 0.25);
+                ctx.lineTo(size * 0.15, -size * 0.5);
+                ctx.bezierCurveTo(size * 0.6, -size * 0.7, size * 0.7, size * 0.1, 0, size * 0.6);
+            } else {
+                ctx.arc(0, 0, size * 0.42, 0, Math.PI * 2);
+            }
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        function animateAmbientLoop() {
+            ambientCtx.clearRect(0, 0, ambientCanvas.width, ambientCanvas.height);
+
+            for (const p of ambientParticles) {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.rot += p.vRot;
+
+                if (p.y > ambientCanvas.height + 20) {
+                    p.y = -20;
+                    p.x = Math.random() * ambientCanvas.width;
+                }
+                if (p.x > ambientCanvas.width + 20) p.x = -20;
+                if (p.x < -20) p.x = ambientCanvas.width + 20;
+
+                ambientCtx.save();
+                ambientCtx.translate(p.x, p.y);
+                ambientCtx.rotate(p.rot);
+                ambientCtx.fillStyle = p.color;
+                ambientCtx.globalAlpha = p.alpha;
+                drawThemeShape(ambientCtx, p.size, currentTheme);
+                ambientCtx.restore();
+            }
+            requestAnimationFrame(animateAmbientLoop);
+        }
+
+        function createCelebrationParticles(count, fullSpread = true) {
+            const meta = THEME_META[currentTheme] || THEME_META.ginkgo;
+            const colors = meta.particleColors;
+            for (let i = 0; i < count; i++) {
+                celebrationParticles.push({
+                    x: fullSpread ? Math.random() * confettiCanvas.width : confettiCanvas.width / 2 + (Math.random() - 0.5) * 160,
+                    y: fullSpread ? -20 - Math.random() * 80 : confettiCanvas.height / 2,
+                    vx: (Math.random() - 0.5) * (fullSpread ? 5 : 8),
+                    vy: fullSpread ? Math.random() * 3.2 + 2.2 : (Math.random() - 0.85) * 8,
+                    size: Math.random() * 7 + 7,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    rot: Math.random() * Math.PI * 2,
+                    vRot: (Math.random() - 0.5) * 0.08,
+                    life: 1
+                });
+            }
+            if (!confettiAnimId) animateCelebration();
+        }
+
+        function spawnMiniCelebration() { createCelebrationParticles(22, false); }
+        function spawnFullCelebration() { createCelebrationParticles(85, true); }
+
+        function animateCelebration() {
+            confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            celebrationParticles.forEach(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.12;
+                p.rot += p.vRot;
+                p.life -= 0.009;
+
+                confettiCtx.save();
+                confettiCtx.translate(p.x, p.y);
+                confettiCtx.rotate(p.rot);
+                confettiCtx.fillStyle = p.color;
+                confettiCtx.globalAlpha = Math.max(0, p.life);
+                drawThemeShape(confettiCtx, p.size, currentTheme);
+                confettiCtx.restore();
+            });
+
+            celebrationParticles = celebrationParticles.filter(p => p.y < confettiCanvas.height + 30 && p.life > 0);
+            if (celebrationParticles.length > 0) {
+                confettiAnimId = requestAnimationFrame(animateCelebration);
+            } else {
+                confettiAnimId = null;
+                confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            }
+        }
+
+        /* =========================================================================
+           10. ROCK-SOLID INITIALIZATION
+           ========================================================================= */
+        function initializeApp() {
+            loadSettings();
+            syncControlStyles();
+            initAmbientNatureParticles();
+            animateAmbientLoop();
+            startNewGame();
+
+            // Only skip the setup screen if saved preferences existed AND skipSetupNextTime was checked
+            if (hasSavedPrefs && skipSetupNextTime) {
+                applyVisualOptionsAndResume();
+            } else {
+                openSetupModal(false);
+            }
+        }
+
+        window.onload = initializeApp;
+    </script>
+</body>
+</html>
