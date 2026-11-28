@@ -677,7 +677,7 @@
                             14×14 Grid • 2×7 Boxes
                         </span>
                     </div>
-                    <div class="grid grid-cols-6 sm:grid-cols-12 gap-1">
+                    <div class="grid grid-cols-7 gap-1">
                         <button type="button" onclick="selectGridSizeInSetup(3)" id="size-btn-3" class="wa-btn py-1.5 rounded-xl text-xs font-bold border transition-all">3×3</button>
                         <button type="button" onclick="selectGridSizeInSetup(4)" id="size-btn-4" class="wa-btn py-1.5 rounded-xl text-xs font-bold border transition-all">4×4</button>
                         <button type="button" onclick="selectGridSizeInSetup(5)" id="size-btn-5" class="wa-btn py-1.5 rounded-xl text-xs font-bold border transition-all">5×5</button>
@@ -690,6 +690,7 @@
                         <button type="button" onclick="selectGridSizeInSetup(12)" id="size-btn-12" class="wa-btn py-1.5 rounded-xl text-xs font-bold border transition-all">12×12</button>
                         <button type="button" onclick="selectGridSizeInSetup(13)" id="size-btn-13" class="wa-btn py-1.5 rounded-xl text-xs font-bold border transition-all">13×13</button>
                         <button type="button" onclick="selectGridSizeInSetup(14)" id="size-btn-14" class="wa-btn py-1.5 rounded-xl text-xs font-bold border transition-all">14×14</button>
+                        <button type="button" onclick="selectGridSizeInSetup(15)" id="size-btn-15" class="wa-btn py-1.5 rounded-xl text-xs font-bold border transition-all">15×15</button>
                     </div>
                 </div>
 
@@ -1098,17 +1099,18 @@
             11: { size: 11, boxRows: 1, boxCols: 11, hasBoxes: false, label: '11×11 Grid • Row & Column Rules' },
             12: { size: 12, boxRows: 3, boxCols: 4,  hasBoxes: true,  label: '12×12 Grid • 3×4 Boxes' },
             13: { size: 13, boxRows: 1, boxCols: 13, hasBoxes: false, label: '13×13 Grid • Row & Column Rules' },
-            14: { size: 14, boxRows: 2, boxCols: 7,  hasBoxes: true,  label: '14×14 Grid • 2×7 Boxes' }
+            14: { size: 14, boxRows: 2, boxCols: 7,  hasBoxes: true,  label: '14×14 Grid • 2×7 Boxes' },
+            15: { size: 15, boxRows: 3, boxCols: 5,  hasBoxes: true,  label: '15×15 Grid • 3×5 Boxes' }
         };
 
         const VALID_THEMES = ['ginkgo', 'sakura', 'fujisan'];
-        const VALID_SIZES = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
+        const VALID_SIZES = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
         const VALID_COLOR_SUBMODES = ['both', 'colors'];
         const VALID_KANA_FORMATS = ['num_hira_romaji', 'hira_romaji', 'kanji_hira_romaji'];
         const VALID_QUOTE_CATEGORIES = ['haiku', 'novels', 'bushido'];
         const VALID_QUOTE_FILTERS = ['all', 'kanji', 'hiragana', 'katakana'];
 
-        // 14 High-contrast, distinct traditional Japanese ceramic pigments (Nippon-iro) + Japanese Number Readings
+        // 15 High-contrast, distinct traditional Japanese ceramic pigments (Nippon-iro) + Japanese Number Readings
         const NIPPON_PALETTE = {
             1:  { num: 1,  kanji: '一',   hiragana: 'いち',       katakana: 'イチ',       romaji: 'ichi',   enWord: 'one',      bg: '#D14949', light: '#FCEAEA', text: '#FFFFFF', ink: '#B53333', jpName: '茜',     enName: 'Crimson' },
             2:  { num: 2,  kanji: '二',   hiragana: 'に',         katakana: 'ニ',         romaji: 'ni',     enWord: 'two',      bg: '#E07A35', light: '#FDF0E6', text: '#FFFFFF', ink: '#C4601D', jpName: '狐',     enName: 'Amber' },
@@ -1123,7 +1125,8 @@
             11: { num: 11, kanji: '十一', hiragana: 'じゅういち', katakana: 'ジュウイチ', romaji: 'jūichi', enWord: 'eleven',   bg: '#2B5B6C', light: '#E6F0F3', text: '#FFFFFF', ink: '#1E4350', jpName: '藍鼠',   enName: 'Ai-nezumi' },
             12: { num: 12, kanji: '十二', hiragana: 'じゅうに',   katakana: 'ジュウニ',   romaji: 'jūni',   enWord: 'twelve',   bg: '#A8497A', light: '#F7EBF1', text: '#FFFFFF', ink: '#85335C', jpName: '牡丹',   enName: 'Botan' },
             13: { num: 13, kanji: '十三', hiragana: 'じゅうさん', katakana: 'ジュウサン', romaji: 'jūsan',  enWord: 'thirteen', bg: '#7B9D3B', light: '#EEF4DF', text: '#FFFFFF', ink: '#5B7728', jpName: '鶸萌黄', enName: 'Hiwamoegi' },
-            14: { num: 14, kanji: '十四', hiragana: 'じゅうよん', katakana: 'ジュウヨン', romaji: 'jūyon',  enWord: 'fourteen', bg: '#E16B5A', light: '#FCECE9', text: '#FFFFFF', ink: '#BA4C3C', jpName: '珊瑚色', enName: 'Sango-iro' }
+            14: { num: 14, kanji: '十四', hiragana: 'じゅうよん', katakana: 'ジュウヨン', romaji: 'jūyon',  enWord: 'fourteen', bg: '#E16B5A', light: '#FCECE9', text: '#FFFFFF', ink: '#BA4C3C', jpName: '珊瑚色', enName: 'Sango-iro' },
+            15: { num: 15, kanji: '十五', hiragana: 'じゅうご',   katakana: 'ジュウゴ',   romaji: 'jūgo',   enWord: 'fifteen',  bg: '#5AA9D8', light: '#EDF6FB', text: '#2C221A', ink: '#3F7697', jpName: '空色',   enName: 'Sora-iro' }
         };
 
         // Curated Japanese Literary Collections with Kanji, Hiragana, Katakana, Romaji & English
@@ -1324,7 +1327,7 @@
 
         // Core Active Game & Pending Setup State
         let currentTheme = 'ginkgo';              // 'ginkgo' | 'sakura' | 'fujisan'
-        let currentSize = 14;                     // Active board size: 3..14 (Default 14x14)
+        let currentSize = 14;                     // Active board size: 3..15 (Default 14x14)
         let missingCount = 14;                    // Active board missing stones count (Default 14 for Super Easy)
         let currentPreset = 'starter';            // 'starter' | 'easy' | 'medium' | 'hard' | 'custom'
 
@@ -3187,6 +3190,8 @@
                 handleInput(13);
             } else if ((e.key === '\\' || e.key === 'w' || e.key === 'W') && currentSize >= 14) {
                 handleInput(14);
+            } else if ((e.key === 'r' || e.key === 'R') && currentSize >= 15) {
+                handleInput(15);
             } else if (e.key === 'Backspace' || e.key === 'Delete') {
                 handleInput(0);
             } else if (selectedCell && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {

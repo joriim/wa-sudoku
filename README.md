@@ -9,7 +9,7 @@ dependencies to install, no backend — open `index.html` and play.
 
 ## Features
 
-### Twelve grid sizes, 3×3 to 14×14
+### Thirteen grid sizes, 3×3 to 15×15
 
 Sizes that factor cleanly use classic sub-boxes; prime sizes fall back to row-and-column
 (Latin square) rules.
@@ -22,6 +22,7 @@ Sizes that factor cleanly use classic sub-boxes; prime sizes fall back to row-an
 | 6×6 | 2×3 boxes | 12×12 | 3×4 boxes |
 | 7×7 | rows & columns | 13×13 | rows & columns |
 | 8×8 | 2×4 boxes | 14×14 | 2×7 boxes |
+| | | 15×15 | 3×5 boxes |
 
 ### Three aesthetics
 
@@ -41,8 +42,9 @@ blanks with a slider, from 1 up to roughly 93% of the board.
 
 ### Optional enhancements
 
-- **色彩 · Colors** — render stones in traditional Nippon-iro pigments, either alongside
-  the numerals or instead of them (a colour-only Sudoku).
+- **色彩 · Colors** — render stones in fifteen traditional Nippon-iro pigments, from
+  茜 Crimson for 1 to 空色 Sora-iro (sky blue) for 15, either alongside the numerals or
+  instead of them (a colour-only Sudoku).
 - **かな · Kana & romaji** — show each number as `1 · いち · ichi`, `いち · ichi`, or
   `一 · いち · ichi`. A quiet way to drill Japanese numerals.
 - **言葉 · Literary quotations** — solving a puzzle unrolls a scroll with a Japanese
@@ -54,7 +56,8 @@ blanks with a slider, from 1 up to roughly 93% of the board.
 ### Playing
 
 - Click a number then a cell, or **drag** a number from the pad onto the board.
-- **Keyboard:** `1`–`9` place values, `0` for 10, `-` `=` `]` `\` for 11–14, arrow keys
+- **Keyboard:** `1`–`9` place values, `0` for 10, `-`/`E` for 11, `=` for 12, `]`/`Q` for 13,
+  `\`/`W` for 14, `R` for 15, arrow keys
   move the selection (wrapping at the edges), `Backspace`/`Delete` erases, `Esc` returns
   to the board from the setup panel.
 - A **smart hint** button explains *why* a cell can only hold one value, rather than just
@@ -105,7 +108,7 @@ Everything is in `index.html`:
   the size is prime and has no boxes.
 - Two `<canvas>` layers handle ambient particles and the win celebration.
 
-Verified across all twelve sizes: generated boards contain no duplicate value in any row,
+Verified across all thirteen sizes: generated boards contain no duplicate value in any row,
 column or box.
 
 ---
