@@ -1,7 +1,7 @@
 // Keeps the game playable without a connection. Online visits get the newest version;
 // if the network fails or takes over 3 seconds, the saved copy is used.
 const PREFIX = 'wa-sudoku-';
-const CACHE = PREFIX + 'v1';
+const CACHE = PREFIX + 'v2';
 const FILES = ['./', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -20,8 +20,10 @@ self.addEventListener('fetch', (e) => {
     const url = new URL(e.request.url);
     if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
 
-    // Every way of opening the page (./, index.html, ?query) shares one saved copy
-    const key = e.request.mode === 'navigate' ? './' : e.request;
+    // Every way of opening the game (./, index.html, ?query) shares one saved copy
+    const scope = new URL(self.registration.scope).pathname;
+    const isGame = url.pathname === scope || url.pathname === scope + 'index.html';
+    const key = isGame ? './' : e.request;
     const fromNetwork = fetch(e.request).then(async (res) => {
         if (res.ok) await (await caches.open(CACHE)).put(key, res.clone());
         return res;

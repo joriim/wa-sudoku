@@ -170,6 +170,9 @@ cd android && ./gradlew bundleRelease
 The bundle to upload is `android/app/build/outputs/bundle/release/app-release.aab`. Raise
 `versionCode` in `android/app/build.gradle` for every upload.
 
+Store texts, images and a publishing checklist (in Finnish) are in [`store/`](store). The
+privacy policy is [`privacy.html`](privacy.html).
+
 ## Content attribution
 
 Quotations carry their author, work and date. All the original Japanese works are by
