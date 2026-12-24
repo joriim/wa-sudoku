@@ -18,7 +18,7 @@ Rauhallinen japanilainen sudoku, 3×3–16×16. Pelaa numeroin, värein tai kano
 WA-SUDOKU (和数独) on rauhallinen sudoku japanilaisessa asussa. Valitse ruudukko, päätä puuttuvien palojen määrä ja pelaa omaan tahtiisi. Ei mainoksia, ei käyttäjätilejä, ei ajastinta, eikä peli tarvitse verkkoyhteyttä.
 
 3×3-RUUDUKOSTA 16×16-RUUDUKKOON
-Neljätoista ruudukkokokoa minuutin 3×3-pelistä pitkään 16×16-peliin. Valitse vaikeustaso neljästä vaihtoehdosta tai määrää tyhjien ruutujen määrä itse. Jokainen peli luodaan laitteellasi, joten uusi tehtävä on aina valmiina.
+Neljätoista ruudukkokokoa minuutin 3×3-pelistä pitkään 16×16-peliin. Valitse vaikeustaso neljästä vaihtoehdosta tai määrää tyhjien ruutujen määrä itse. Jokainen tehtävä luodaan laitteellasi, joten uusi on aina valmiina. Ratkaisuja on aina tasan yksi, eikä sinun tarvitse koskaan arvata.
 
 NUMEROT, VÄRIT TAI KANA
 • Pelaa tavallisilla numeroilla tai ota käyttöön kuusitoista väriä, jotka on nimetty perinteisten japanilaisten värien mukaan
@@ -26,7 +26,7 @@ NUMEROT, VÄRIT TAI KANA
 • Näytä palojen japaninkieliset lukutavat: 1 · いち · ichi. Samalla opit laskemaan japaniksi yhdestä kuuteentoista
 
 APUA SILLOIN KUN HALUAT
-• Vihje selittää, miksi numero sopii ruutuun, eikä vain täytä sitä
+• Vihje näyttää seuraavan numeron ja kertoo, miksi se sopii ruutuun
 • Tarkista ruudukko milloin tahansa
 • Napauta numeroa tai vedä se ruudukkoon
 • Suuret numeronäppäimet, isoissa ruudukoissa kahdella rivillä

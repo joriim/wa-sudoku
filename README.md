@@ -38,7 +38,8 @@ Each theme drives the full colour system plus its own ambient particle drift
 ### Difficulty by missing pieces
 
 Four presets — Super Easy, Easy, Medium, Challenge — or fine-tune the exact number of
-blanks with a slider, from 1 up to roughly 93% of the board.
+blanks with a slider. The upper limit depends on the size: 57 of 81 on 9×9, 162 of 256 on
+16×16. Every puzzle has exactly one solution and can be solved without guessing.
 
 ### Optional enhancements
 
@@ -61,8 +62,8 @@ blanks with a slider, from 1 up to roughly 93% of the board.
   `\`/`W` for 14, `R` for 15, `T` for 16, arrow keys
   move the selection (wrapping at the edges), `Backspace`/`Delete` erases, `Esc` returns
   to the board from the setup panel.
-- A **smart hint** button explains *why* a cell can only hold one value, rather than just
-  filling it in.
+- A **smart hint** button points to the next certain step and says *why* the value fits: it
+  is the only one possible there, or the only place left in a row, column or box.
 - **Check board** flags conflicts on demand; completed rows, columns and boxes animate as
   they close.
 - Koto-pluck sound effects synthesised with the Web Audio API — no audio files — and a
@@ -112,9 +113,10 @@ npm run build
 
 Everything is in `index.html`:
 
-- `generateSolvedBoard(size)` — backtracking fill of a complete valid grid for any
-  supported size.
-- `generatePuzzle(...)` — removes the requested number of cells from a solved board.
+- `generateSolvedBoard(size)` — a complete valid grid: a base pattern with its rows,
+  columns, bands and symbols shuffled.
+- `generatePuzzle(...)` — empties cells one at a time and keeps a removal only if
+  `isSolvableByLogic(...)` can still finish the board step by step.
 - `getBoxIndex(r, c, size)` — maps a cell to its sub-box, or to a checkerboard tint when
   the size is prime and has no boxes.
 - Two `<canvas>` layers handle ambient particles and the win celebration.
