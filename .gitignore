@@ -12,3 +12,9 @@ desktop.ini
 # Logs / local scratch
 *.log
 node_modules/
+
+# Android app
+www/
+*.jks
+*.keystore
+keystore.properties

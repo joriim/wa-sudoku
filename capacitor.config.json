@@ -1,0 +1,8 @@
+{
+  "appId": "io.github.joriim.wasudoku",
+  "appName": "WA-SUDOKU",
+  "webDir": "www",
+  "backgroundColor": "#FAF6EE",
+  "android": { "path": "android" },
+  "plugins": { "SystemBars": { "style": "LIGHT" } }
+}

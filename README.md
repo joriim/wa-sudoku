@@ -49,7 +49,7 @@ blanks with a slider, from 1 up to roughly 93% of the board.
   `一 · いち · ichi`. A quiet way to drill Japanese numerals.
 - **言葉 · Literary quotations** — solving a puzzle unrolls a scroll with a Japanese
   literary passage, from one of three collections: 俳句 Haiku (Bashō, Buson, Issa, Shiki,
-  Chiyo-ni), 小説 Novels (Sōseki, Kawabata, Dazai, Akutagawa, Mishima, Murakami), or
+  Chiyo-ni), 小説 Novels (Sōseki, Akutagawa, Tōson, Kenji, Nakajima), or
   武士道 Bushidō (Musashi, Hagakure, Nitobe, Takuan Sōhō, Uesugi Kenshin). Quotes can be
   filtered by script — kanji, hiragana or katakana.
 
@@ -124,12 +124,58 @@ column or box.
 
 ---
 
+## Android app
+
+`android/` is a [Capacitor](https://capacitorjs.com) project that packs the same
+`index.html` into an app (id `io.github.joriim.wasudoku`, Android 7 and up, portrait). It
+needs Node.js 22, JDK 21 and the Android SDK (Android Studio includes the last two).
+
+Copy the current game into the app after every change:
+
+```bash
+npm install
+```
+
+```bash
+npm run android
+```
+
+Then open `android/` in Android Studio and press Run, or build a test version:
+
+```bash
+cd android && ./gradlew assembleDebug
+```
+
+### Release for Google Play
+
+Create an upload key once. Keep the file and its password safe, and never commit them:
+
+```bash
+keytool -genkeypair -v -keystore android/upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
+```
+
+Create `android/keystore.properties` (ignored by git):
+
+```properties
+storeFile=upload.jks
+storePassword=...
+keyAlias=upload
+keyPassword=...
+```
+
+```bash
+cd android && ./gradlew bundleRelease
+```
+
+The bundle to upload is `android/app/build/outputs/bundle/release/app-release.aab`. Raise
+`versionCode` in `android/app/build.gradle` for every upload.
+
 ## Content attribution
 
-Quotations are reproduced as short excerpts with author, work and date attached. The haiku
-and Bushidō collections are public-domain classical texts. Several passages in the Novels
-collection are from works still in copyright and appear here as brief quotations under
-fair-use/fair-dealing norms; if you fork this for commercial use, review that collection.
+Quotations carry their author, work and date. All the original Japanese works are by
+authors who died before 1946 and are in the public domain in Japan. English versions in
+the haiku and novels collections were written for this game; some lines in the Bushidō
+collection are free paraphrases rather than literal translations.
 
 ## Font licences
 
