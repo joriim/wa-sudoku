@@ -55,7 +55,8 @@ blanks with a slider, from 1 up to roughly 93% of the board.
 
 ### Playing
 
-- Click a number then a cell, or **drag** a number from the pad onto the board.
+- Select a cell then a number, or **drag** a number from the pad onto the board. On phones
+  the pad splits into two rows from 10×10 up, so the keys stay easy to tap.
 - **Keyboard:** `1`–`9` place values, `0` for 10, `-`/`E` for 11, `=` for 12, `]`/`Q` for 13,
   `\`/`W` for 14, `R` for 15, `T` for 16, arrow keys
   move the selection (wrapping at the edges), `Backspace`/`Delete` erases, `Esc` returns
