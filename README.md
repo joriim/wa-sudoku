@@ -1,7 +1,7 @@
 # 和数独 · WA-SUDOKU
 
-A Japanese-minimalist Sudoku in a single self-contained HTML file. No build step, no
-dependencies to install, no backend — open `index.html` and play.
+A Japanese-minimalist Sudoku in a single self-contained HTML file. Nothing to install, no
+backend, no network needed — open `index.html` and play.
 
 **▶ Play: https://joriim.github.io/wa-sudoku/**
 
@@ -83,18 +83,28 @@ python3 -m http.server 8000
 
 Then visit `http://localhost:8000`.
 
-### A note on offline use
+### Offline use
 
-The file is self-contained in the sense that all game logic, styling rules, puzzle
-generation and content live in one file — but it does pull two resources from the network
-at load time:
+`index.html` loads nothing from the network: game, styles and fonts are all inside it, so
+a downloaded copy works without a connection.
 
-- Tailwind CSS via `cdn.tailwindcss.com`
-- Noto Serif JP and Plus Jakarta Sans via Google Fonts
+The website works offline too. After the first visit a service worker (`sw.js`) keeps a
+saved copy, and the game can be installed to the home screen. With a connection you always
+get the latest version.
 
-Without network access the game still generates and accepts input correctly, but the
-layout falls back to unstyled HTML. Vendoring a compiled Tailwind stylesheet and the font
-files would make it genuinely offline-capable.
+### Changing the page
+
+The Tailwind CSS and the fonts (cut down to the characters the page uses) are generated
+into the block marked `GENERATED` in `index.html`. After changing Tailwind classes, or
+adding text with new characters, rebuild it (Node.js required):
+
+```bash
+npm install
+```
+
+```bash
+npm run build
+```
 
 ---
 
@@ -120,3 +130,8 @@ Quotations are reproduced as short excerpts with author, work and date attached.
 and Bushidō collections are public-domain classical texts. Several passages in the Novels
 collection are from works still in copyright and appear here as brief quotations under
 fair-use/fair-dealing norms; if you fork this for commercial use, review that collection.
+
+## Font licences
+
+Noto Serif JP and Plus Jakarta Sans are embedded under the SIL Open Font License 1.1; see
+[`licenses/`](licenses).
